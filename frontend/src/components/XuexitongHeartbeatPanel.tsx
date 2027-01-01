@@ -3,7 +3,7 @@
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {Course} from "../types";
-import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
+import {friendlyBridgeError,request,xuexitongCleanupStatus,type XuexitongCleanupStatus,type XuexitongSettings} from "../bridge";
 import {XuexitongPlatformPendingOverview} from "./XuexitongPlatformPendingOverview";
 import "./XuexitongHeartbeatPanel.css";
 
@@ -46,6 +46,16 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
+function serverEvidence(task:HeartbeatTaskView):{tone:string;label:string;detail:string}{
+  if(task.server_confirmed)return {tone:"confirmed",label:"服务端已确认完成",detail:"平台已返回完成确认"};
+  const state=task.last_send_state;
+  if(!state)return {tone:"pending",label:"尚未获得服务端结果",detail:"还没有发送进度心跳"};
+  if(state==="reported")return {tone:"pending",label:"服务端未确认完成",detail:"请求已返回，平台尚未给出完成确认"};
+  if(["forbidden","captcha","session_expired"].includes(state))
+    return {tone:"blocked",label:"服务端拒绝确认",detail:sendLabels[state]||state};
+  return {tone:"unknown",label:"服务端状态待核实",detail:sendLabels[state]||state};
+}
+
 export function XuexitongHeartbeatPanel({course,desktop}:{
   course:Course;desktop:boolean;
 }){
@@ -57,13 +67,19 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
   const [instant,setInstant]=useState(false);
   const [mediaType,setMediaType]=useState<"all"|"Video"|"Audio">("all");
   const [status,setStatus]=useState<HeartbeatStatus|null>(null);
+  const [cleanupStatus,setCleanupStatus]=useState<XuexitongCleanupStatus|null>(null);
   const [logs,setLogs]=useState<HeartbeatLog[]>([]);
   const [message,setMessage]=useState("");
   const [statusError,setStatusError]=useState("");
+  const [lastRefreshAt,setLastRefreshAt]=useState<number|null>(null);
+  const [dockedScroll,setDockedScroll]=useState<{left:number;width:number;visible:boolean}>({left:0,width:0,visible:false});
   const [logsUnavailable,setLogsUnavailable]=useState(false);
   const [busy,setBusy]=useState(false);
   const refreshInFlight=useRef(new Set<number>());
   const logsInFlight=useRef(new Map<number,string>());
+  const tableScrollRef=useRef<HTMLDivElement|null>(null);
+  const dockedScrollRef=useRef<HTMLDivElement|null>(null);
+  const dockedScrollContentRef=useRef<HTMLDivElement|null>(null);
   const activeRunId=useRef("");
   const courseRevision=useRef(0);
   const selectedCourse=useRef(course.course_id);
@@ -86,6 +102,12 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
       if(nextStatus.course_key!==course.course_id)throw new Error("INVALID_IPC_RESPONSE");
       setStatus(nextStatus);
       setStatusError("");
+      setLastRefreshAt(Date.now());
+      if(typeof xuexitongCleanupStatus==="function"){
+        void xuexitongCleanupStatus(course.course_id).then(nextCleanup=>{
+          if(isCurrent())setCleanupStatus(nextCleanup);
+        }).catch(()=>{});
+      }
       if(activeRunId.current!==nextStatus.run_id){
         activeRunId.current=nextStatus.run_id;
         setLogs([]);
@@ -124,6 +146,8 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
     courseRevision.current++;
     activeRunId.current="";
     setStatus(null);setLogs([]);setMessage("");
+    setLastRefreshAt(null);
+    setCleanupStatus(null);
     setStatusError("");setLogsUnavailable(false);
     if(desktop)void refresh();
     // React's Node-based test renderer has no window. The desktop app does.
@@ -134,6 +158,53 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
       window.clearInterval(timer);
     };
   },[refresh,desktop]);
+
+  // Keep a second horizontal scrollbar docked to the window. The table's
+  // native scrollbar is hidden, while both scroll positions remain linked so
+  // mouse, keyboard, and trackpad scrolling keep the same horizontal offset.
+  useEffect(()=>{
+    if(typeof window==="undefined"||!desktop||!status?.tasks?.length){
+      setDockedScroll({left:0,width:0,visible:false});
+      return;
+    }
+    const table=tableScrollRef.current;
+    const dock=dockedScrollRef.current;
+    const content=dockedScrollContentRef.current;
+    if(!table||!dock||!content)return;
+    let frame=0;
+    const update=()=>{
+      frame=0;
+      const rect=table.getBoundingClientRect();
+      const maxWidth=Math.max(0,window.innerWidth-16);
+      const left=Math.max(8,Math.min(rect.left,maxWidth));
+      const width=Math.max(0,Math.min(rect.width,maxWidth-left));
+      content.style.width=`${table.scrollWidth}px`;
+      dock.scrollLeft=table.scrollLeft;
+      const visible=table.scrollWidth>table.clientWidth+1&&width>0;
+      setDockedScroll(previous=>
+        previous.left===left&&previous.width===width&&previous.visible===visible
+          ?previous
+          :{left,width,visible});
+    };
+    const schedule=()=>{if(!frame)frame=window.requestAnimationFrame(update);};
+    const fromTable=()=>{if(dock.scrollLeft!==table.scrollLeft)dock.scrollLeft=table.scrollLeft;};
+    const fromDock=()=>{if(table.scrollLeft!==dock.scrollLeft)table.scrollLeft=dock.scrollLeft;};
+    table.addEventListener("scroll",fromTable,{passive:true});
+    dock.addEventListener("scroll",fromDock,{passive:true});
+    window.addEventListener("resize",schedule,{passive:true});
+    window.addEventListener("scroll",schedule,{passive:true});
+    const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(schedule):null;
+    observer?.observe(table);
+    update();
+    return ()=>{
+      if(frame)window.cancelAnimationFrame(frame);
+      table.removeEventListener("scroll",fromTable);
+      dock.removeEventListener("scroll",fromDock);
+      window.removeEventListener("resize",schedule);
+      window.removeEventListener("scroll",schedule);
+      observer?.disconnect();
+    };
+  },[status?.task_count,desktop]);
 
   useEffect(()=>{
     if(!desktop)return;
@@ -152,6 +223,11 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
     &&Number.isInteger(jobs)&&jobs>=1&&jobs<=8;
   // Do not expose controls for a previous course during navigation.
   const currentStatus=status?.course_key===course.course_id?status:null;
+  const refreshLabel=statusError
+    ?`更新失败 · ${statusError}`
+    :lastRefreshAt
+      ?`最后成功更新 ${new Date(lastRefreshAt).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}`
+      :"正在读取状态…";
   const control=async(action:"start"|"pause"|"resume"|"stop")=>{
     if(busy||!desktop)return;
     const actionCourse=course.course_id;
@@ -275,18 +351,29 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
         <div><dt>排队任务</dt><dd>{queue?queue.pending_tasks:"—"}</dd></div>
       </dl>
     </div>
+    <div className={`sf-xxt-cleanup-status sf-xxt-cleanup-status--${cleanupStatus?.state||"none"}`} role="status">
+      <strong>课程文件自动清理</strong>
+      <span>{cleanupStatus?.state==="recycled"
+        ?`已移入回收站 · ${cleanupStatus.files??0} 个文件`
+        :cleanupStatus?.state==="failed"?`清理失败：${cleanupStatus.reason||"未知原因"}`
+        :cleanupStatus?.state==="skipped"?`已跳过：${cleanupStatus.reason||"无法安全判定归属"}`
+        :cleanupStatus?.reason||"课程完成并经平台确认后自动处理，未确认时不会清理"}</span>
+    </div>
 
     <>
     <section className="sf-xxt-records" aria-label="任务记录">
       <div className="sf-xxt-records-head">
-        <h4 className="sf-xxt-section-heading">任务记录 <span>本机记录 · {currentStatus?tasks.length:"—"} 项</span></h4>
+        <div className="sf-xxt-records-title">
+          <h4 className="sf-xxt-section-heading">任务记录 <span>本机记录 · {currentStatus?tasks.length:"—"} 项</span></h4>
+          <small className={`sf-xxt-refresh-meta${statusError?" sf-xxt-refresh-meta--error":""}`} role="status">{refreshLabel}</small>
+        </div>
         <button type="button" className="secondary sf-xxt-refresh" aria-label="刷新本地运行状态"
           disabled={busy||!desktop} onClick={()=>void refresh()}>刷新</button>
       </div>
       {tasks.length===0?<div className="sf-xxt-empty" role="status">{emptyMessage}</div>:
-      <div className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
+      <div ref={tableScrollRef} className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
       <table className="sf-task-table" aria-label="心跳任务状态">
-        <thead><tr><th>任务与章节</th><th>运行状态</th><th>本地计时（非平台进度）</th><th>学习通返回状态</th></tr></thead>
+        <thead><tr><th>任务与章节</th><th>运行状态</th><th>本地计时（非平台进度）</th><th>学习通返回状态 · 服务端核验结果</th></tr></thead>
         <tbody>
           {tasks.map(task=>{
             const percent=localPercent(task);
@@ -306,17 +393,24 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
                 <small className="sf-xxt-task-chapter">本地记录 · 已发送 {task.sent_count} 次</small>
               </td>
               <td>
-                <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
+                {(()=>{const evidence=serverEvidence(task);return <>
+                <strong className={`sf-xxt-server-status sf-xxt-server-status--${evidence.tone}`}>{evidence.label}</strong>
                 <small className="sf-xxt-task-chapter">
-                  {sendLabels[task.last_send_state]||task.last_send_state||"尚未发送"}
+                  {evidence.detail}
                   {task.server_play_time>0?` · 平台返回 ${formatDuration(task.server_play_time)}`:""}
                 </small>
+                </>;})()}
               </td>
             </tr>;
           })}
         </tbody>
       </table>
       </div>}
+      {tasks.length>0?<div ref={dockedScrollRef} className="sf-xxt-docked-scroll" role="scrollbar"
+        aria-label="固定任务表横向滚动条" tabIndex={0}
+        style={{left:dockedScroll.left,width:dockedScroll.width,visibility:dockedScroll.visible?"visible":"hidden"}}>
+        <div ref={dockedScrollContentRef} aria-hidden="true" />
+      </div>:null}
     </section>
 
     <details className="sf-xxt-run-diagnostics">

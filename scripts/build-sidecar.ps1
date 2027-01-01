@@ -14,6 +14,18 @@ $flags = @('--noconfirm','--clean','--onedir','--console',
   '--hidden-import','dotenv','--hidden-import','websocket',
   '--distpath','packaging/sidecar','--workpath','build/pyinstaller',
   '--specpath','build/specs','packaging/bridge_entry.py')
+# The development environment may be a Conda-based virtual environment. PyInstaller
+# collects Python extension modules from that interpreter, while Conda's companion
+# DLLs live under Library/bin and are not always found by its dependency scanner.
+# Copy the small runtime set beside the frozen executable when those DLLs exist.
+$pythonPrefix = (& python -c "import sys; print(sys.base_prefix)").Trim()
+$condaBin = Join-Path $pythonPrefix 'Library\bin'
+foreach ($dll in @('ffi.dll','libmpdec-4.dll','libssl-3-x64.dll','libcrypto-3-x64.dll','libbz2.dll','libexpat.dll')) {
+  $source = Join-Path $condaBin $dll
+  if (Test-Path -LiteralPath $source -PathType Leaf) {
+    $flags += @('--add-binary', "$source;.")
+  }
+}
 Remove-Item -LiteralPath (Join-Path $PSScriptRoot '..\packaging\sidecar\studyflow-bridge.exe') -Force -ErrorAction SilentlyContinue
 python -m PyInstaller @flags
 if ($LASTEXITCODE -ne 0) { throw 'Standalone prismxxt sidecar build failed' }

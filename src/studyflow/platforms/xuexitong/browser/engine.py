@@ -28,7 +28,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from typing import Any
 
+from studyflow.core import paths as app_paths
+from studyflow.core.text import clean_course_title
+
 from . import blocker, cdp, document, launcher, video
+from . import course_cleanup
 from . import progress as progress_store
 from .ai import (
     AIClient,
@@ -147,6 +151,10 @@ class AutomationEngine:
         self._account = str(account or "local")
         self._lock = threading.RLock()
         self._control = TaskControl()
+        # Keep the engine directly usable in offline tests and by callers that
+        # only exercise the attach lifecycle. A normal run replaces this with
+        # the validated payload options in ``start``.
+        self._options: dict[str, Any] = {}
         self._thread: threading.Thread | None = None
         self._logs: deque[dict[str, Any]] = deque(maxlen=LOG_LIMIT)
         # Answering one paper from two tabs at once overwrites answers, so quizzes
@@ -172,6 +180,8 @@ class AutomationEngine:
         self._finished_at = ""
         self._message = ""
         self._error = ""
+        self._cleanup = {"state": "none", "files": 0, "bytes": 0,
+                         "reason": "课程完成后自动处理软件生成文件"}
         self._media: dict[str, dict[str, Any]] = {}
         self._chapter_rows: dict[str, dict[str, Any]] = {}
         self._catalog_rows: list[dict[str, Any]] = []
@@ -331,6 +341,7 @@ class AutomationEngine:
                 raise EngineError(ERROR_ALREADY_RUNNING, "已有任务在运行")
             course_id = str(payload.get("course_id") or "").strip()
             chapter_id = str(payload.get("chapter_id") or "").strip()
+            course_title = clean_course_title(payload.get("course_title") or "")
             if not course_id:
                 raise EngineError(ERROR_NO_COURSE, "请先选择课程")
             options = payload.get("options") if isinstance(payload.get("options"), dict) else {}
@@ -350,6 +361,7 @@ class AutomationEngine:
             self._reset_run(run_id)
             self._task_mode = options["task_mode"]
             self._course_id = course_id
+            self._course_title = course_title
             self._chapter_id = chapter_id
             self._state = STATE_RUNNING
             self._started_at = _now()
@@ -462,6 +474,7 @@ class AutomationEngine:
                 "finished_at": self._finished_at,
                 "message": self._message,
                 "error": self._error,
+                "cleanup": dict(self._cleanup),
                 "stats": dict(self._stats),
             }
 
@@ -551,6 +564,7 @@ class AutomationEngine:
                     "或关闭「无窗口刷课」后再开始")
             self._log("info", "浏览器已连接，登录状态正常")
             self._drive(site, control)
+            self._handle_course_completion(site)
             with self._lock:
                 self._state = STATE_DONE
                 self._finished_at = _now()
@@ -575,6 +589,27 @@ class AutomationEngine:
                 except Exception:  # noqa: BLE001
                     pass
 
+    def _handle_course_completion(self, site: XuexitongPage) -> None:
+        """Recycle generated files only after every catalog row is server-confirmed."""
+        try:
+            rows = site.chapter_nodes()
+        except Exception:  # noqa: BLE001 - an unknown catalog is never completion
+            rows = []
+        if not rows or any(row.get("unfinished") is not False for row in rows):
+            result = {"state": "skipped", "files": 0, "bytes": 0,
+                      "reason": "课程完成状态未被平台逐章确认"}
+            with self._lock:
+                self._cleanup = result
+            self._log("info", "未触发自动清理：课程完成状态未被平台逐章确认")
+            return
+        result = course_cleanup.recycle_course(app_paths.install_root(), self._course_id)
+        with self._lock:
+            self._cleanup = dict(result)
+        if result.get("state") == "recycled":
+            self._log("info", "课程完成，已将 %s 个生成文件移入回收站" % result.get("files", 0))
+        else:
+            self._log("warn", "课程完成清理已跳过：" + str(result.get("reason") or "未知原因"))
+
     def _fail(self, code: str, message: str) -> None:
         with self._lock:
             self._state = STATE_ERROR
@@ -587,10 +622,10 @@ class AutomationEngine:
         """Prepare an owned learning session before selecting its page."""
         control.throw_if_stopped()
         try:
-            target_id = launcher.prepare_automation(
-                START_URL, self._port,
-                headless=bool(self._options.get("windowless")),
-            )
+            if bool(self._options.get("windowless")):
+                target_id = launcher.prepare_automation(START_URL, self._port, headless=True)
+            else:
+                target_id = launcher.prepare_automation(START_URL, self._port)
         except cdp.CDPError as exc:
             control.throw_if_stopped()
             raise EngineError(exc.code, "浏览器窗口未就绪") from None
@@ -648,11 +683,13 @@ class AutomationEngine:
         # opening a chapter directly replaces the catalog frame with the learning page.
         if not already_open:
             site.open_course(self._course_id, None)
-        title = ""
+        title = self._course_title
         try:
-            title = site.course_title()
+            page_title = site.course_title()
+            if not title:
+                title = page_title
         except XuexitongPageError:
-            title = ""
+            pass
         self._update(course_title=title)
         self._log("info", "已进入课程：" + (title or self._course_id))
 
@@ -1058,7 +1095,7 @@ class AutomationEngine:
                     return "skipped"
             result = answer_chapter_quiz(  # noqa: SLF001
                 site._page, control, client, mode=mode,
-                course=self._course_name(), chapter=label)
+                course=self._course_name(), course_id=self._course_id, chapter=label)
         paper = str(result.get("paper") or "")
         if paper:
             self._log("info", "题目已抓取为 Markdown：" + paper)

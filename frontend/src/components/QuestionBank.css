@@ -52,6 +52,14 @@
 .sf-qb-import>div>strong{display:flex;align-items:center;gap:5px;font-size:12px}
 .sf-qb-import p{margin:4px 0 0;color:var(--muted);font-size:11px}
 .sf-qb-import textarea{width:100%;resize:vertical;line-height:1.7;-webkit-text-security:disc}
+.sf-shell.dark .sf-qb-import textarea{
+  border-color:color-mix(in srgb,var(--accent) 28%,var(--line));
+  background:
+    radial-gradient(300px 120px at 100% 0%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 76%),
+    #09131c;
+  color:var(--text);
+  caret-color:var(--accent);
+}
 .sf-qb-import textarea:focus{-webkit-text-security:none}
 .sf-qb-import button{justify-self:start;font-size:11px}
 .sf-qb-inline{margin-top:8px}

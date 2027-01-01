@@ -1,5 +1,111 @@
 /* User-selected accent colour. Defaults stay in foundation.css and
    liquidGlass.css; this file only takes over when a custom colour is stored. */
+html[data-sf-palette] .app.sf-shell,
+html[data-sf-palette] .app.sf-shell.dark{
+  --sf-palette-bg:color-mix(in srgb,#080d19 84%,var(--sf-palette-a));
+  --sf-palette-panel:color-mix(in srgb,#0f1728 78%,var(--sf-palette-b));
+  --sf-palette-panel-raised:color-mix(in srgb,#172238 72%,var(--sf-palette-c));
+  --sf-palette-side:color-mix(in srgb,#0a1222 80%,var(--sf-palette-b));
+  --sf-palette-card:color-mix(in srgb,#111c31 76%,var(--sf-palette-a));
+  --sf-palette-line:color-mix(in srgb,#b9c9e7 68%,var(--sf-palette-a) 32%);
+  --sf-palette-hover:color-mix(in srgb,var(--sf-palette-a) 16%,transparent);
+  --sf-palette-selected:linear-gradient(105deg,color-mix(in srgb,var(--sf-palette-a) 38%,transparent),color-mix(in srgb,var(--sf-palette-b) 24%,transparent));
+  --sf-palette-button:linear-gradient(110deg,var(--sf-palette-a),var(--sf-palette-b));
+  --sf-palette-button-text:#ffffff;
+  --bg:var(--sf-palette-bg);
+  --panel:var(--sf-palette-panel);
+  --panel-raised:var(--sf-palette-panel-raised);
+  --sf-menu-solid:var(--sf-palette-panel-raised);
+  --side:var(--sf-palette-side);
+  --line:var(--sf-palette-line);
+  --text:#f2f5ff;
+  --muted:#aab8d0;
+  --accent:var(--sf-palette-a);
+  --accent-strong:var(--sf-palette-b);
+  --accent-text:var(--sf-palette-a);
+  --soft-accent:color-mix(in srgb,var(--sf-palette-a) 18%,transparent);
+  --success:var(--sf-palette-b);
+  --success-bg:color-mix(in srgb,var(--sf-palette-b) 17%,transparent);
+  --warning:var(--sf-palette-c);
+  --warning-bg:color-mix(in srgb,var(--sf-palette-c) 17%,transparent);
+  --sf-accent:var(--sf-palette-a);
+  --sf-accent-mid:var(--sf-palette-b);
+  --sf-accent-deep:color-mix(in srgb,var(--sf-palette-a) 72%,#05070c);
+  --sf-accent-lift:color-mix(in srgb,var(--sf-palette-a) 55%,#ffffff);
+  --sf-accent-pill:color-mix(in srgb,var(--sf-palette-a) 35%,#ffffff);
+}
+html[data-sf-palette] .app.sf-shell:not(.dark){
+  --sf-palette-bg:color-mix(in srgb,#f7faff 88%,var(--sf-palette-a));
+  --sf-palette-panel:color-mix(in srgb,#ffffff 88%,var(--sf-palette-b));
+  --sf-palette-panel-raised:color-mix(in srgb,#f2f6ff 82%,var(--sf-palette-c));
+  --sf-palette-side:color-mix(in srgb,#f3f7ff 84%,var(--sf-palette-a));
+  --sf-palette-card:color-mix(in srgb,#ffffff 90%,var(--sf-palette-b));
+  --sf-palette-line:color-mix(in srgb,#293a58 78%,var(--sf-palette-a) 22%);
+  --sf-palette-hover:color-mix(in srgb,var(--sf-palette-a) 10%,transparent);
+  --sf-palette-selected:linear-gradient(105deg,color-mix(in srgb,var(--sf-palette-a) 18%,transparent),color-mix(in srgb,var(--sf-palette-b) 12%,transparent));
+  --sf-palette-button:linear-gradient(110deg,var(--sf-palette-a),var(--sf-palette-b));
+  --sf-palette-button-text:#ffffff;
+  --bg:var(--sf-palette-bg);
+  --panel:var(--sf-palette-panel);
+  --panel-raised:var(--sf-palette-panel-raised);
+  --sf-menu-solid:var(--sf-palette-panel-raised);
+  --side:var(--sf-palette-side);
+  --line:var(--sf-palette-line);
+  --text:#17233d;
+  --muted:#52627b;
+  --accent-text:color-mix(in srgb,var(--sf-palette-a) 72%,#10131b);
+  --accent-strong:color-mix(in srgb,var(--sf-palette-b) 78%,#10131b);
+  --success:color-mix(in srgb,var(--sf-palette-b) 82%,#10131b);
+  --warning:color-mix(in srgb,var(--sf-palette-c) 78%,#10131b);
+}
+html[data-sf-palette] .sf-shell .sf-window-titlebar-brand svg,
+html[data-sf-palette] .sf-shell .sf-workspace-platform-icon,
+html[data-sf-palette] .sf-shell .sf-workspace-progress-value{color:var(--sf-palette-a)}
+html[data-sf-palette] .sf-shell .sf-floating-nav .nav.active{
+  background:linear-gradient(100deg,color-mix(in srgb,var(--sf-palette-a) 27%,transparent),color-mix(in srgb,var(--sf-palette-b) 17%,transparent));
+  border-color:color-mix(in srgb,var(--sf-palette-a) 45%,transparent);
+}
+html[data-sf-palette] .sf-shell .sf-floating-nav__active-dot{background:var(--sf-palette-b);box-shadow:0 0 0 3px color-mix(in srgb,var(--sf-palette-b) 22%,transparent)}
+html[data-sf-palette] .sf-shell .sf-primary,
+html[data-sf-palette] .sf-shell .primary{background:linear-gradient(110deg,var(--sf-palette-a),var(--sf-palette-b));}
+html[data-sf-palette] .sf-shell .sf-xxt-runtime .sf-xxt-progress>span,
+html[data-sf-palette] .sf-shell .sf-progress>div{background:linear-gradient(90deg,var(--sf-palette-a),var(--sf-palette-b),var(--sf-palette-c))}
+html[data-sf-palette] .sf-shell .sf-window-titlebar,
+html[data-sf-palette] .sf-shell .sf-workspace-header,
+html[data-sf-palette] .sf-shell .sf-floating-nav,
+html[data-sf-palette] .sf-shell .main,
+html[data-sf-palette] .sf-shell .sf-page-surface{
+  background:var(--sf-palette-panel);
+  border-color:var(--sf-palette-line);
+}
+html[data-sf-palette] .sf-shell .sf-floating-nav{background:var(--sf-palette-side)}
+html[data-sf-palette] .sf-shell .main{background:var(--sf-palette-bg)}
+html[data-sf-palette] .sf-shell .sf-floating-nav .nav:hover,
+html[data-sf-palette] .sf-shell .sf-course-open:hover,
+html[data-sf-palette] .sf-shell .theme-button:hover,
+html[data-sf-palette] .sf-shell .secondary:hover:not(:disabled){
+  background:var(--sf-palette-hover);
+}
+html[data-sf-palette] .sf-shell .sf-floating-nav .nav.active{
+  background:var(--sf-palette-selected);
+  border-color:color-mix(in srgb,var(--sf-palette-a) 52%,var(--sf-palette-line));
+  box-shadow:inset 3px 0 var(--sf-palette-a);
+}
+html[data-sf-palette] .sf-shell :is(.sf-course-card,.sf-platform-card,.sf-metric-card,.metric,.sf-recent-list,.sf-log-list,.sf-course-detail-topline,.sf-course-mode-bar,.sf-live-state,.sf-zd-diagnostic,.sf-ykt-live-item,.sf-ykt-video-row,.sf-search,.empty,.sf-workspace-status-strip){
+  background:var(--sf-palette-card);
+  border-color:var(--sf-palette-line);
+}
+html[data-sf-palette] .sf-shell :is(.sf-course-card,.sf-platform-card,.sf-metric-card,.metric){box-shadow:0 8px 24px color-mix(in srgb,var(--sf-palette-a) 13%,transparent)}
+html[data-sf-palette] .sf-shell :is(.sf-mode,.sf-login-methods,.sf-embedded-password,.legacy-field select,.legacy-option-grid input){background:var(--sf-palette-panel-raised);border-color:var(--sf-palette-line)}
+html[data-sf-palette] .sf-shell :is(.theme-button,.sf-account-entry,.sf-primary,.primary){background:var(--sf-palette-button);border-color:color-mix(in srgb,var(--sf-palette-a) 58%,var(--sf-palette-line));color:var(--sf-palette-button-text);text-shadow:0 1px 2px #0008}
+html[data-sf-palette] .sf-shell :is(.sf-header-actions .theme-button,.sf-account-entry){box-shadow:0 4px 14px color-mix(in srgb,var(--sf-palette-a) 18%,transparent)}
+html[data-sf-palette] .sf-shell .sf-workspace-status-strip span.is-ok{color:var(--success);background:var(--success-bg)}
+html[data-sf-palette] .sf-shell .sf-workspace-status-strip span.is-pending{color:var(--warning);background:var(--warning-bg)}
+html[data-sf-palette] .sf-shell .sf-course-open{color:var(--accent-text)}
+html[data-sf-palette] .sf-shell.dark .main{background:linear-gradient(145deg,var(--sf-palette-bg),color-mix(in srgb,var(--sf-palette-bg) 76%,var(--sf-palette-a)))}
+html[data-sf-palette] .sf-shell.dark .sf-floating-nav{background:linear-gradient(155deg,var(--sf-palette-side),var(--sf-palette-bg))}
+html[data-sf-palette] .sf-shell:not(.dark) .main{background:linear-gradient(145deg,var(--sf-palette-bg),var(--sf-palette-panel))}
+html[data-sf-palette] .sf-shell:not(.dark) :is(.sf-course-card,.sf-platform-card,.sf-metric-card,.metric,.sf-recent-list,.sf-log-list,.sf-course-detail-topline,.sf-course-mode-bar,.sf-live-state,.sf-zd-diagnostic,.sf-ykt-live-item,.sf-ykt-video-row,.sf-search,.empty,.sf-workspace-status-strip){background:var(--sf-palette-card)}
 html[data-sf-accent="custom"] .app.sf-shell,
 html[data-sf-accent="custom"] .app.sf-shell.dark{
   --accent:var(--sf-user-accent);
@@ -47,4 +153,245 @@ html[data-sf-accent="custom"] .sf-dialog-actions .sf-dialog-confirm:not(.danger)
 }
 html[data-sf-accent="custom"] :is(.sf-dialog-actions button,.sf-dialog-close):focus-visible{
   outline-color:var(--sf-user-accent);
+}
+
+/* Palette-only finishing pass. Keep the custom accent path above unchanged. */
+html[data-sf-palette] .sf-shell .sf-window-titlebar{
+  position:relative;
+  z-index:50;
+  grid-row:1;
+  height:32px;
+}
+html[data-sf-palette] .sf-shell .sf-workspace-header{
+  position:relative;
+  z-index:40;
+  top:auto;
+  grid-row:2;
+  margin-top:0;
+  height:36px;
+  padding:4px 10px;
+}
+html[data-sf-palette] .app.sf-shell{
+  grid-template-rows:32px 36px minmax(0,1fr);
+}
+html[data-sf-palette] .sf-shell .sf-workspace-platform{
+  gap:7px;
+  padding-right:8px;
+}
+html[data-sf-palette] .sf-shell .sf-workspace-platform-icon{
+  width:24px;
+  height:24px;
+  border-radius:8px;
+}
+
+/* Pointer bubbles use deep ink so they remain quiet against every palette. */
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell::after{
+  background:
+    radial-gradient(520px 380px at var(--sf-pointer-x,64%) var(--sf-pointer-y,32%),rgba(0,0,0,.24),transparent 66%),
+    radial-gradient(200px 150px at var(--sf-pointer-x,64%) var(--sf-pointer-y,32%),rgba(2,5,10,.18),transparent 72%),
+    radial-gradient(130% 96% at 50% 0%,transparent 46%,rgba(0,0,0,.28) 100%);
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell:not(.dark)::after{
+  background:
+    radial-gradient(500px 380px at var(--sf-pointer-x,64%) var(--sf-pointer-y,32%),rgba(3,6,12,.14),transparent 66%),
+    radial-gradient(180px 140px at var(--sf-pointer-x,64%) var(--sf-pointer-y,32%),rgba(5,8,14,.10),transparent 72%),
+    radial-gradient(120% 90% at 50% 2%,transparent 44%,rgba(4,8,14,.12) 100%);
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-light-on::after{
+  background:
+    radial-gradient(440px 300px at calc(var(--sf-light-x,50%) + var(--sf-tilt-x,0px)) calc(var(--sf-light-y,12%) + var(--sf-tilt-y,0px)),rgba(0,0,0,.18) 0,rgba(1,4,9,.10) 24%,transparent 68%),
+    radial-gradient(260px 170px at calc(var(--sf-light-x,50%) + 9% + var(--sf-tilt-x,0px)) calc(var(--sf-light-y,12%) + 12% + var(--sf-tilt-y,0px)),rgba(2,5,10,.08),transparent 70%),
+    linear-gradient(var(--sf-light-angle,118deg),transparent 24%,rgba(0,0,0,.08) 46%,rgba(0,0,0,.03) 54%,transparent 76%);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),inset 0 1px 0 rgba(0,0,0,.10),0 0 34px rgba(0,0,0,.12);
+  mix-blend-mode:multiply;
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-shell:not(.dark) .sf-light-on::after{
+  background:
+    radial-gradient(440px 300px at calc(var(--sf-light-x,50%) + var(--sf-tilt-x,0px)) calc(var(--sf-light-y,12%) + var(--sf-tilt-y,0px)),rgba(1,4,9,.11) 0,rgba(2,5,10,.06) 24%,transparent 68%),
+    radial-gradient(260px 170px at calc(var(--sf-light-x,50%) + 9% + var(--sf-tilt-x,0px)) calc(var(--sf-light-y,12%) + 12% + var(--sf-tilt-y,0px)),rgba(2,5,10,.05),transparent 70%),
+    linear-gradient(var(--sf-light-angle,118deg),transparent 24%,rgba(0,0,0,.045) 46%,rgba(0,0,0,.02) 54%,transparent 76%);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.11),inset 0 1px 0 rgba(0,0,0,.07),0 0 34px rgba(0,0,0,.08);
+}
+
+/* Translucent same-family surfaces replace the old smoked-black slabs. */
+html[data-sf-palette] .app.sf-shell.dark,
+html[data-sf-palette] .app.sf-shell.dark[data-skin="liquid-glass"]{
+  --sf-palette-bg:color-mix(in srgb,#15213b 78%,var(--sf-palette-a) 22%);
+  --sf-palette-panel:color-mix(in srgb,var(--sf-palette-b) 13%,transparent);
+  --sf-palette-panel-raised:color-mix(in srgb,var(--sf-palette-c) 18%,transparent);
+  --sf-palette-side:color-mix(in srgb,var(--sf-palette-a) 14%,transparent);
+  --sf-palette-card:color-mix(in srgb,var(--sf-palette-b) 15%,transparent);
+}
+html[data-sf-palette] .app.sf-shell:not(.dark),
+html[data-sf-palette] .app.sf-shell:not(.dark)[data-skin="liquid-glass"]{
+  --sf-palette-bg:color-mix(in srgb,#f6f8ff 88%,var(--sf-palette-a) 12%);
+  --sf-palette-panel:color-mix(in srgb,var(--sf-palette-b) 9%,transparent);
+  --sf-palette-panel-raised:color-mix(in srgb,var(--sf-palette-c) 13%,transparent);
+  --sf-palette-side:color-mix(in srgb,var(--sf-palette-a) 10%,transparent);
+  --sf-palette-card:color-mix(in srgb,var(--sf-palette-b) 11%,transparent);
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-shell.dark .main,
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-shell.dark .sf-floating-nav,
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-shell.dark :is(.sf-window-titlebar,.sf-workspace-header,.sf-metric-card,.metric,.platform-card,.settings-card,.course-card,.empty,.sf-page-surface){
+  background:var(--sf-palette-card)!important;
+  background-image:linear-gradient(145deg,color-mix(in srgb,var(--sf-palette-a) 16%,transparent),color-mix(in srgb,var(--sf-palette-b) 10%,transparent))!important;
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-shell:not(.dark) .main,
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-shell:not(.dark) .sf-floating-nav,
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-shell:not(.dark) :is(.sf-window-titlebar,.sf-workspace-header,.sf-metric-card,.metric,.platform-card,.settings-card,.course-card,.empty,.sf-page-surface){
+  background:var(--sf-palette-card)!important;
+  background-image:linear-gradient(145deg,color-mix(in srgb,var(--sf-palette-a) 10%,transparent),color-mix(in srgb,var(--sf-palette-b) 7%,transparent))!important;
+}
+
+/* Palette integration pass. Large surfaces and glass effects use the active
+   palette as their source, so no fixed grey or blue light can leak between
+   themes. */
+html[data-sf-palette] .app.sf-shell,
+html[data-sf-palette] .app.sf-shell.dark{
+  --sf-palette-ink:#18243a;
+  --sf-palette-button-text:#ffffff;
+  --sf-glass-shadow:
+    0 20px 52px color-mix(in srgb,var(--sf-palette-a) 24%,transparent),
+    0 2px 8px color-mix(in srgb,var(--sf-palette-b) 18%,transparent);
+  --soft-shadow:
+    0 18px 44px color-mix(in srgb,var(--sf-palette-a) 18%,transparent),
+    0 2px 8px color-mix(in srgb,var(--sf-palette-b) 12%,transparent);
+}
+html[data-sf-palette] .app.sf-shell:not(.dark){
+  --sf-palette-bg:color-mix(in srgb,#f4f7fb 76%,var(--sf-palette-a) 24%);
+  --sf-palette-panel:color-mix(in srgb,#f8fbff 72%,var(--sf-palette-b) 28%);
+  --sf-palette-panel-raised:color-mix(in srgb,#f8fbff 68%,var(--sf-palette-c) 32%);
+  --sf-palette-side:color-mix(in srgb,#f4f8ff 74%,var(--sf-palette-a) 26%);
+  --sf-palette-card:color-mix(in srgb,#fcfdff 70%,var(--sf-palette-b) 30%);
+  --muted:#3c4a63;
+  --sf-palette-button:linear-gradient(110deg,
+    color-mix(in srgb,var(--sf-palette-a) 40%,var(--sf-palette-ink)),
+    color-mix(in srgb,var(--sf-palette-b) 40%,var(--sf-palette-ink)));
+  --sf-glass-fill:color-mix(in srgb,#ffffff 62%,var(--sf-palette-b) 38%);
+  --sf-glass-fill-strong:color-mix(in srgb,#ffffff 52%,var(--sf-palette-a) 48%);
+  --sf-glass-line:color-mix(in srgb,var(--sf-palette-a) 24%,#ffffff 76%);
+  --sf-glass-line-strong:color-mix(in srgb,var(--sf-palette-a) 34%,#ffffff 66%);
+  --sf-glass-rim-top:color-mix(in srgb,#ffffff 76%,var(--sf-palette-c) 24%);
+  --sf-glass-rim-cool:color-mix(in srgb,var(--sf-palette-b) 22%,transparent);
+  --sf-glass-rim-warm:color-mix(in srgb,var(--sf-palette-a) 18%,transparent);
+  --sf-glass-rim-bottom:color-mix(in srgb,var(--sf-palette-a) 14%,transparent);
+  --sf-glass-crown:radial-gradient(120% 64% at 50% -16%,color-mix(in srgb,var(--sf-palette-c) 20%,transparent),transparent 58%);
+  --sf-glass-sheen:
+    linear-gradient(132deg,color-mix(in srgb,var(--sf-palette-c) 18%,transparent),transparent 38%,color-mix(in srgb,var(--sf-palette-a) 12%,transparent) 100%),
+    radial-gradient(120% 90% at 15% -8%,color-mix(in srgb,var(--sf-palette-b) 20%,transparent),transparent 46%);
+}
+html[data-sf-palette] .app.sf-shell.dark{
+  --sf-palette-button:linear-gradient(110deg,
+    color-mix(in srgb,var(--sf-palette-a) 40%,var(--sf-palette-ink)),
+    color-mix(in srgb,var(--sf-palette-b) 40%,var(--sf-palette-ink)));
+  --muted:#d5def0;
+  --sf-glass-fill:color-mix(in srgb,#10182a 66%,var(--sf-palette-b) 34%);
+  --sf-glass-fill-strong:color-mix(in srgb,#0c1426 54%,var(--sf-palette-a) 46%);
+  --sf-glass-line:color-mix(in srgb,var(--sf-palette-a) 30%,#c9d5f0 70%);
+  --sf-glass-line-strong:color-mix(in srgb,var(--sf-palette-a) 42%,#dce6ff 58%);
+  --sf-glass-rim-top:color-mix(in srgb,var(--sf-palette-b) 38%,#dbe7ff 62%);
+  --sf-glass-rim-cool:color-mix(in srgb,var(--sf-palette-b) 26%,transparent);
+  --sf-glass-rim-warm:color-mix(in srgb,var(--sf-palette-c) 22%,transparent);
+  --sf-glass-rim-bottom:color-mix(in srgb,var(--sf-palette-a) 24%,transparent);
+  --sf-glass-crown:radial-gradient(120% 64% at 50% -16%,color-mix(in srgb,var(--sf-palette-b) 18%,transparent),transparent 58%);
+  --sf-glass-sheen:
+    linear-gradient(132deg,color-mix(in srgb,var(--sf-palette-b) 18%,transparent),transparent 38%,color-mix(in srgb,var(--sf-palette-c) 12%,transparent) 100%),
+    radial-gradient(120% 90% at 15% -8%,color-mix(in srgb,var(--sf-palette-a) 18%,transparent),transparent 46%);
+}
+
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell::before{
+  background:
+    linear-gradient(118deg,
+      color-mix(in srgb,var(--sf-palette-a) 20%,transparent),transparent 38%,
+      color-mix(in srgb,var(--sf-palette-c) 16%,transparent) 78%),
+    radial-gradient(110% 86% at 86% -14%,color-mix(in srgb,var(--sf-palette-b) 28%,transparent),transparent 64%),
+    radial-gradient(90% 72% at -10% 108%,color-mix(in srgb,var(--sf-palette-a) 22%,transparent),transparent 68%),
+    linear-gradient(152deg,var(--sf-palette-bg),color-mix(in srgb,var(--sf-palette-a) 18%,var(--sf-palette-bg)) 52%,color-mix(in srgb,var(--sf-palette-c) 16%,var(--sf-palette-bg)));
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell.dark::after{
+  background:
+    radial-gradient(520px 380px at var(--sf-pointer-x,64%) var(--sf-pointer-y,32%),color-mix(in srgb,var(--sf-palette-a) 24%,transparent),transparent 66%),
+    radial-gradient(200px 150px at var(--sf-pointer-x,64%) var(--sf-pointer-y,32%),color-mix(in srgb,var(--sf-palette-b) 20%,transparent),transparent 72%),
+    linear-gradient(130deg,transparent 42%,color-mix(in srgb,var(--sf-palette-c) 12%,transparent) 74%,transparent);
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell:not(.dark)::after{
+  background:
+    radial-gradient(500px 380px at var(--sf-pointer-x,64%) var(--sf-pointer-y,32%),color-mix(in srgb,var(--sf-palette-a) 16%,transparent),transparent 66%),
+    radial-gradient(180px 140px at var(--sf-pointer-x,64%) var(--sf-pointer-y,32%),color-mix(in srgb,var(--sf-palette-b) 14%,transparent),transparent 72%),
+    linear-gradient(130deg,transparent 42%,color-mix(in srgb,var(--sf-palette-c) 10%,transparent) 74%,transparent);
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .sf-light-on::after{
+  background:
+    radial-gradient(440px 300px at calc(var(--sf-light-x,50%) + var(--sf-tilt-x,0px)) calc(var(--sf-light-y,12%) + var(--sf-tilt-y,0px)),color-mix(in srgb,var(--sf-palette-a) 22%,transparent),transparent 68%),
+    radial-gradient(260px 170px at calc(var(--sf-light-x,50%) + 9% + var(--sf-tilt-x,0px)) calc(var(--sf-light-y,12%) + 12% + var(--sf-tilt-y,0px)),color-mix(in srgb,var(--sf-palette-c) 15%,transparent),transparent 70%),
+    linear-gradient(var(--sf-light-angle,118deg),transparent 24%,color-mix(in srgb,var(--sf-palette-b) 11%,transparent) 46%,transparent 76%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb,var(--sf-palette-a) 24%,transparent),
+    inset 0 1px 0 color-mix(in srgb,var(--sf-palette-c) 18%,transparent),
+    0 0 34px color-mix(in srgb,var(--sf-palette-b) 16%,transparent);
+  mix-blend-mode:normal;
+}
+
+html[data-sf-palette] .app.sf-shell .main{
+  background-color:var(--sf-palette-bg)!important;
+  background-image:
+    linear-gradient(145deg,
+      color-mix(in srgb,var(--sf-palette-a) 28%,transparent),
+      color-mix(in srgb,var(--sf-palette-b) 22%,transparent) 52%,
+      color-mix(in srgb,var(--sf-palette-c) 20%,transparent)),
+    linear-gradient(180deg,var(--sf-palette-bg),color-mix(in srgb,var(--sf-palette-a) 12%,var(--sf-palette-bg)))!important;
+}
+html[data-sf-palette] .app.sf-shell .sf-floating-nav{
+  background-color:var(--sf-palette-side)!important;
+  background-image:linear-gradient(160deg,
+    color-mix(in srgb,var(--sf-palette-a) 24%,transparent),
+    color-mix(in srgb,var(--sf-palette-b) 16%,transparent) 58%,
+    color-mix(in srgb,var(--sf-palette-c) 14%,transparent))!important;
+}
+html[data-sf-palette] .app.sf-shell :is(.sf-window-titlebar,.sf-workspace-header,.sf-metric-card,.metric,.platform-card,.settings-card,.course-card,.empty,.sf-page-surface){
+  background-color:var(--sf-palette-card)!important;
+  background-image:linear-gradient(140deg,
+    color-mix(in srgb,var(--sf-palette-a) 22%,transparent),
+    color-mix(in srgb,var(--sf-palette-b) 18%,transparent) 54%,
+    color-mix(in srgb,var(--sf-palette-c) 14%,transparent))!important;
+}
+html[data-sf-palette] .app.sf-shell .sf-page-surface{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-sf-palette] .app.sf-shell :is(.theme-button,.sf-account-entry,.sf-primary,.primary){
+  background:var(--sf-palette-button)!important;
+  color:var(--sf-palette-button-text)!important;
+  text-shadow:0 1px 2px color-mix(in srgb,#000 42%,transparent);
+}
+
+/* Resolve the older liquid-glass !important layer with equal scope and a
+   single final surface definition. */
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell.dark .main,
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell.dark .sf-floating-nav,
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell:not(.dark) .main,
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell:not(.dark) .sf-floating-nav{
+  background-color:var(--sf-palette-bg)!important;
+  background-image:
+    linear-gradient(145deg,
+      color-mix(in srgb,var(--sf-palette-a) 28%,transparent),
+      color-mix(in srgb,var(--sf-palette-b) 22%,transparent) 52%,
+      color-mix(in srgb,var(--sf-palette-c) 20%,transparent)),
+    linear-gradient(180deg,var(--sf-palette-bg),color-mix(in srgb,var(--sf-palette-a) 12%,var(--sf-palette-bg)))!important;
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell.dark :is(.sf-window-titlebar,.sf-workspace-header,.sf-metric-card,.metric,.platform-card,.settings-card,.course-card,.empty),
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell:not(.dark) :is(.sf-window-titlebar,.sf-workspace-header,.sf-metric-card,.metric,.platform-card,.settings-card,.course-card,.empty){
+  background-color:var(--sf-palette-card)!important;
+  background-image:linear-gradient(140deg,
+    color-mix(in srgb,var(--sf-palette-a) 22%,transparent),
+    color-mix(in srgb,var(--sf-palette-b) 18%,transparent) 54%,
+    color-mix(in srgb,var(--sf-palette-c) 14%,transparent))!important;
+}
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell.dark .sf-page-surface,
+html[data-sf-palette][data-sf-skin="liquid-glass"] .app.sf-shell:not(.dark) .sf-page-surface{
+  background:transparent!important;
+  background-image:none!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
 }

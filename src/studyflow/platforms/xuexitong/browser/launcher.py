@@ -432,10 +432,13 @@ def _disposable_page(url: str) -> bool:
     return bool(value) and value.startswith(_DISPOSABLE_PAGE_PREFIXES)
 
 
-def _navigate(conn: cdp.Connection, url: str, *, discard_initial_blank: bool) -> str | None:
+def _navigate(conn: cdp.Connection, url: str, *, discard_initial_blank: bool,
+              target_infos: list[dict[str, Any]] | None = None) -> str | None:
     if not url or url == "about:blank":
         return None
-    targets = conn.call("Target.getTargets", timeout=5).get("targetInfos") or []
+    targets = target_infos
+    if targets is None:
+        targets = conn.call("Target.getTargets", timeout=5).get("targetInfos") or []
     stale: list[str] = []
     for item in targets:
         if not isinstance(item, dict) or item.get("type") != "page":
@@ -531,8 +534,6 @@ def _start(url: str, port: int, snapshot: session_handoff.Snapshot | None,
             if snapshot is not None and not session_handoff.apply(conn, snapshot):
                 raise cdp.CDPError(ERROR_LAUNCH_FAILED)
             target_id = _navigate(conn, url, discard_initial_blank=True)
-            if not headless:
-                _quiet_window(conn, target_id)
         _write_state({"pid": child.pid, "port": browser.port, "browser": executable, "kind": kind,
                       "url": url or "about:blank", "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
         _OWNED[port] = browser
@@ -604,13 +605,11 @@ def _prepare(url: str, port: int, *, navigate_existing: bool,
                                 and isinstance(item.get("url"), str)
                                 and is_learning_page(item["url"])]
                     if learning:
-                        # An already-visible window must not jump to the front
-                        # when a run starts.
-                        _quiet_window(conn, str(learning[0].get("targetId") or ""))
                         return None
                     if not _listener_is_child(browser.port, browser.process):
                         raise cdp.CDPError(ERROR_LAUNCH_FAILED)
-                target_id = _navigate(conn, url, discard_initial_blank=False)
+                target_id = _navigate(conn, url, discard_initial_blank=False,
+                                      target_infos=targets)
             state = _read_state()
             state["url"] = url
             _write_state(state)

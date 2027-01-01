@@ -111,6 +111,18 @@ fn read_cookies(window: &WebviewWindow) -> Result<Option<Vec<Value>>, String> {
     Ok(Some(records))
 }
 
+fn read_cookies_retry(window: &WebviewWindow) -> Result<Option<Vec<Value>>, String> {
+    // WebView2 may update the redirect URL before its cookie store is flushed.
+    // Give the QR login redirect a short bounded settling window.
+    for attempt in 0..8 {
+        if let Some(cookies) = read_cookies(window)? {
+            return Ok(Some(cookies));
+        }
+        if attempt < 7 { std::thread::sleep(Duration::from_millis(150)); }
+    }
+    Ok(None)
+}
+
 const PROFILE_PROJECTION: &str = r#"(() => {
   if (location.origin !== 'https://i.chaoxing.com' ||
       !['/', '/base', '/space/index'].includes(location.pathname) ||
@@ -187,21 +199,18 @@ fn poll(app: &AppHandle, attempt_id: &str) -> Result<Value, String> {
         let _ = window.close();
         return Ok(json!({"state":"closed"}));
     }
-    let is_personal = window.url().is_ok_and(|url| personal_destination(&url));
-    if !is_personal { return Ok(json!({"state":"pending"})); }
-    let Some(cookies) = read_cookies(&window)? else { return Ok(json!({"state":"pending"})); };
-    if !window.url().is_ok_and(|url| personal_destination(&url)) {
-        return Ok(json!({"state":"pending"}));
-    }
+    // The QR page can show the user's avatar and "scan succeeded" message
+    // while the WebView is still on passport2.chaoxing.com. Waiting for the
+    // URL to become i.chaoxing.com first caused a valid scan to stay pending.
+    // The cookie set itself is the handoff signal, and accept() performs the
+    // server-side profile verification before persisting it.
+    let Some(cookies) = read_cookies_retry(&window)? else { return Ok(json!({"state":"pending"})); };
     let view = profile_view(&window);
-    if !window.url().is_ok_and(|url| personal_destination(&url)) {
-        return Ok(json!({"state":"pending"}));
-    }
     let account = match accept(app, cookies, view) {
         Ok(account) => account,
-        Err(code) if matches!(code.as_str(), "XUEXITONG_NATIVE_VERIFY_FAILED" | "XUEXITONG_NATIVE_COOKIES_UNAVAILABLE") && attempt.verification_failures < 2 => {
+        Err(code) if matches!(code.as_str(), "XUEXITONG_NATIVE_VERIFY_FAILED" | "XUEXITONG_NATIVE_COOKIES_UNAVAILABLE") && attempt.verification_failures < 5 => {
             attempt.verification_failures += 1;
-            return Ok(json!({"state":"pending"}));
+            return Ok(json!({"state":"pending", "stage":"scanned"}));
         }
         Err(code) => return Err(code),
     };

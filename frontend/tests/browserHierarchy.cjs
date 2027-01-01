@@ -23,8 +23,8 @@ const server=http.createServer((req,res)=>{
    assert.ok(header.y>=titlebar.y+titlebar.height-1,'Platform status strip must begin below window controls');
    assert.ok(rail.y>=header.y+header.height-1,'Navigation must begin below full-width header');
    assert.equal(await page.getByRole('button',{name:'应用设置',exact:true}).count(),1,'Global settings must appear once in the titlebar');
-   assert.equal(await page.getByRole('button',{name:'关闭窗口'}).count(),1,'Custom window controls must render');
-   assert.equal(await page.getByRole('button',{name:'关闭窗口'}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
+   assert.equal(await page.getByRole('button',{name:'关闭软件'}).count(),1,'Custom window controls must render');
+   assert.equal(await page.getByRole('button',{name:'关闭软件'}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
    await page.getByRole('button',{name:'雨课堂',exact:true}).click();

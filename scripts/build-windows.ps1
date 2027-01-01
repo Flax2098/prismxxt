@@ -26,4 +26,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Inno Setup packaging failed' }
 # setups cannot extract to %TEMP%.
 & (Join-Path $PSScriptRoot 'build-portable.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Portable ZIP packaging failed' }
+& (Join-Path $PSScriptRoot 'update-desktop-shortcut.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Desktop shortcut refresh failed' }
 Write-Host 'Installer: src-tauri/target/release/bundle/inno/  Portable: src-tauri/target/release/bundle/portable/'

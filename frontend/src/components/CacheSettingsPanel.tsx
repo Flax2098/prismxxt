@@ -59,7 +59,7 @@ export function CacheSettingsPanel({desktop,dark}:{desktop:boolean;dark:boolean}
   const empty=Boolean(status&&status.files===0);
   return <section className="settings-card" aria-label="临时缓存">
     <h3>临时缓存</h3>
-    <p className="sf-muted">答题时生成的题目 Markdown 与图片暂存在安装目录。清理不会影响登录、题库和答题记录。</p>
+    <p className="sf-muted">答题时生成的题目 Markdown 与图片暂存在安装目录。课程完成且服务端逐章确认后，带课程归属的文件会移入软件回收站。这里的按钮只处理软件管理的临时题目文件，不影响登录、题库和答题记录。</p>
     {!desktop&&<p className="sf-muted">临时缓存管理只在 Windows 桌面版可用。</p>}
     {desktop&&<>
       <div className="sf-settings-line">

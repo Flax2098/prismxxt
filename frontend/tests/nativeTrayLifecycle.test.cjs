@@ -32,8 +32,8 @@ test("close hides the existing main window but explicit exit still cleans up Sid
   assert.match(source,/if std::env::args_os\(\)\.any\([^)]+\) \{\s*request_shutdown\(window\.app_handle\(\)\);\s*\} else \{\s*let _ = window\.hide\(\);/s);
   assert.match(source,/tauri::WindowEvent::Destroyed => \{[^}]*request_shutdown\(window\.app_handle\(\)\);/s);
   assert.match(source,/fn studyflow_exit\(app: tauri::AppHandle\) \{\s*request_shutdown\(&app\);/);
-  assert.match(shell,/aria-label="关闭窗口（收起到系统托盘）"/);
-  assert.match(shell,/getCurrentWindow\(\)\.close\(\)/);
+   assert.match(shell,/aria-label="关闭软件"/);
+   assert.match(shell,/invoke\("studyflow_exit"\)/);
   assert.doesNotMatch(shell,/\bnew Window\(|window\.open\(/);
 });
 

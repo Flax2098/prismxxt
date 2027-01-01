@@ -9,7 +9,7 @@ Set-Location $root
 $config = [IO.File]::ReadAllText((Join-Path $root 'src-tauri\tauri.conf.json')) | ConvertFrom-Json
 $version = [string]$config.version
 $release = Join-Path $root 'src-tauri\target\release'
-$exe = Join-Path $release 'prismxxt.exe'
+$exe = Join-Path $release 'studyflow.exe'
 if (-not (Test-Path -LiteralPath $exe)) {
     throw "Missing release build: $exe - run 'npm run tauri -- build' first"
 }
@@ -48,3 +48,5 @@ $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath).Hash.ToLowerInvar
 Write-Host ('Portable ZIP: ' + $zipPath)
 Write-Host ('Size: ' + [math]::Round((Get-Item -LiteralPath $zipPath).Length / 1MB, 2) + ' MiB')
 Write-Host ('SHA-256: ' + $hash)
+& (Join-Path $PSScriptRoot 'update-desktop-shortcut.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Desktop shortcut refresh failed' }

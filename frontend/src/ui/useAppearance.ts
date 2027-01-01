@@ -1,7 +1,8 @@
 import {useEffect,useLayoutEffect,useState} from "react";
 import {wallpaperTone} from "./wallpaper";
+import {DEFAULT_THEME_PALETTE,paletteForAccent} from "./themePalettes";
 
-const STORAGE_KEY="studyflow.appearance.v2";
+const STORAGE_KEY="studyflow.appearance.v3";
 const SKIN_STORAGE_KEY=STORAGE_KEY+"-skin";
 const WALLPAPER_STORAGE_KEY=STORAGE_KEY+"-wallpaper";
 const ACCENT_STORAGE_KEY=STORAGE_KEY+"-accent";
@@ -11,8 +12,8 @@ export type ThemeSkin="classic"|"liquid-glass";
 function loadMode():ThemeMode{
   try{
     const stored=window.localStorage.getItem(STORAGE_KEY);
-    return stored==="light"||stored==="dark"||stored==="system"?stored:"dark";
-  }catch{return "dark";}
+    return stored==="light"||stored==="dark"||stored==="system"?stored:"light";
+  }catch{return "light";}
 }
 function loadSkin():ThemeSkin{
   try{
@@ -40,8 +41,8 @@ function normalizeAccent(value:string|null|undefined){
   return value&&/^#[0-9a-f]{6}$/i.test(value)?value.toLowerCase():"";
 }
 function loadAccent(){
-  try{return normalizeAccent(window.localStorage.getItem(ACCENT_STORAGE_KEY));}
-  catch{return "";}
+  try{return paletteForAccent(normalizeAccent(window.localStorage.getItem(ACCENT_STORAGE_KEY)))?.accent||DEFAULT_THEME_PALETTE.accent;}
+  catch{return DEFAULT_THEME_PALETTE.accent;}
 }
 function accentInk(red:number,green:number,blue:number){
   const linear=(value:number)=>{const channel=value/255;return channel<=.03928?channel/12.92:((channel+.055)/1.055)**2.4;};
@@ -53,9 +54,19 @@ function accentInk(red:number,green:number,blue:number){
 function applyAccent(accent:string){
   if(typeof document==="undefined")return;
   const root=document.documentElement;
+  const palette=paletteForAccent(accent);
+  const paletteProperties=["--sf-palette-a","--sf-palette-b","--sf-palette-c"];
+  if(palette){
+    root.dataset.sfPalette=palette.id;
+    root.dataset.sfAccent="palette";
+    palette.colors.forEach((color,index)=>root.style.setProperty(paletteProperties[index],color));
+    for(const property of ["--sf-user-accent","--sf-user-accent-rgb","--sf-user-accent-ink"])root.style.removeProperty(property);
+    return;
+  }
+  delete root.dataset.sfPalette;
   if(!accent){
     delete root.dataset.sfAccent;
-    for(const property of ["--sf-user-accent","--sf-user-accent-rgb","--sf-user-accent-ink"])root.style.removeProperty(property);
+    for(const property of [...paletteProperties,"--sf-user-accent","--sf-user-accent-rgb","--sf-user-accent-ink"])root.style.removeProperty(property);
     return;
   }
   const red=Number.parseInt(accent.slice(1,3),16);

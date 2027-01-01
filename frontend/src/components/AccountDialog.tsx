@@ -117,7 +117,7 @@ export function AccountDialog({open,dark,desktop,account,onClose,onChanged,onEnt
         </div>
 
         <section className="sf-account-pane" id={paneId} role="tabpanel" aria-labelledby={tabId(tab)}>
-          {tab==="official"?<XuexitongOfficialLoginControls desktop={desktop} login={login}/>
+          {tab==="official"?<XuexitongOfficialLoginControls desktop={desktop} login={login} onAccountConfirmed={onChanged}/>
             :<XuexitongCookieImport desktop={desktop} onConnected={()=>onChanged(null)} onBusyChange={setAccountBusy}/>}
         </section>
       </div>

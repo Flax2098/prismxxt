@@ -5,7 +5,12 @@ Credential Manager; video tokens are kept inside the packaged Python process.
 """
 from __future__ import annotations
 
+import concurrent.futures
+import hashlib
+import json
 import re
+import threading
+import time
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -15,6 +20,7 @@ from bs4 import BeautifulSoup
 
 from studyflow.core.models import Course, Platform
 from studyflow.core.platform_api import ConnectionInfo
+from studyflow.core.text import clean_course_title, clean_display_text
 from . import credentials
 from .taskparse import (CATALOG_KINDS, extract_marg_payload, iter_attachments,
                         iter_media_cards, normalize_card_fields)
@@ -23,6 +29,8 @@ COURSES_URL = "https://mooc2-ans.chaoxing.com/mooc2-ans/visit/courselistdata"
 CHAPTERS_URL = "https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/studentcourse"
 CARDS_URL = "https://mooc1.chaoxing.com/mooc-ans/knowledge/cards"
 STATUS_URL = "https://mooc1.chaoxing.com/ananas/status/"
+COURSE_ROOT_CACHE_TTL = 5 * 60
+COURSE_FOLDER_MAX_WORKERS = 6
 
 
 @dataclass(frozen=True)
@@ -46,8 +54,8 @@ class VideoTask:
     dtype: str = "Video"
 
 
-def _session() -> requests.Session:
-    cookies = credentials.load()
+def _session(cookies: dict[str, str] | None = None) -> requests.Session:
+    cookies = credentials.load() if cookies is None else cookies
     if not cookies:
         raise RuntimeError("XUEXITONG_SESSION_MISSING")
     session = requests.Session()
@@ -133,6 +141,32 @@ def _embedded_marg(text: str) -> dict[str, Any] | None:
 
 
 class XuexitongAdapter:
+    def __init__(self) -> None:
+        self._course_cache_lock = threading.RLock()
+        self._course_root_cache: tuple[str, float, str] | None = None
+        self._course_root_inflight: dict[str, concurrent.futures.Future[str]] = {}
+
+    @staticmethod
+    def _session_key(cookies: dict[str, str] | None) -> str | None:
+        if not cookies:
+            return None
+        material = json.dumps(sorted(cookies.items()), ensure_ascii=False, separators=(",", ":"))
+        return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+    @classmethod
+    def _session_snapshot(cls) -> tuple[dict[str, str], str]:
+        cookies = credentials.load()
+        if not cookies:
+            raise RuntimeError("XUEXITONG_SESSION_MISSING")
+        session_key = cls._session_key(cookies)
+        assert session_key is not None
+        return cookies, session_key
+
+    def _drop_course_cache(self, session_key: str | None = None) -> None:
+        with self._course_cache_lock:
+            if self._course_root_cache is None or session_key is None or self._course_root_cache[0] == session_key:
+                self._course_root_cache = None
+
     def connection_info(self) -> ConnectionInfo:
         try:
             stored = credentials.load()
@@ -141,17 +175,58 @@ class XuexitongAdapter:
         if stored is None:
             return ConnectionInfo(Platform.XUEXITONG, False, "未导入学习通登录会话")
         try:
-            self._course_html()
+            # This remains a live session check. A successful root response is
+            # handed to the immediately following courses.list call instead of
+            # being fetched a second time.
+            self._course_html(force=True, snapshot=self._session_snapshot())
             return ConnectionInfo(Platform.XUEXITONG, True, "学习通课程接口已响应")
         except Exception:
             return ConnectionInfo(Platform.XUEXITONG, False, "会话失效或课程接口不可用")
 
-    def _course_html(self) -> str:
-        with _session() as session:
-            response = session.post(COURSES_URL, data={
-                "courseType": 1, "courseFolderId": 0, "query": "", "superstarClass": 0,
-            }, timeout=(5, 12), allow_redirects=False)
-            return _checked(response)
+    def _course_html(self, *, force: bool = False,
+                     snapshot: tuple[dict[str, str], str] | None = None) -> str:
+        cookies, session_key = snapshot or self._session_snapshot()
+        now = time.monotonic()
+        with self._course_cache_lock:
+            cached = self._course_root_cache
+            if force and cached and cached[0] == session_key:
+                # A manual/status-forced read must not leave an older result
+                # visible to a concurrent normal read while it is in flight.
+                self._course_root_cache = None
+                cached = None
+            if not force and cached and cached[0] == session_key and now - cached[1] < COURSE_ROOT_CACHE_TTL:
+                return cached[2]
+            # A forced read bypasses the completed cache, but still joins an
+            # already-running read for the same account instead of duplicating it.
+            pending = self._course_root_inflight.get(session_key)
+            if pending is None:
+                pending = concurrent.futures.Future()
+                self._course_root_inflight[session_key] = pending
+                owner = True
+            else:
+                owner = False
+        if not owner:
+            return pending.result()
+        try:
+            with _session(cookies) as session:
+                response = session.post(COURSES_URL, data={
+                    "courseType": 1, "courseFolderId": 0, "query": "", "superstarClass": 0,
+                }, timeout=(5, 12), allow_redirects=False)
+                html = _checked(response)
+            with self._course_cache_lock:
+                self._course_root_cache = (session_key, time.monotonic(), html)
+                self._course_root_inflight.pop(session_key, None)
+                pending.set_result(html)
+            return html
+        except BaseException as error:
+            with self._course_cache_lock:
+                self._course_root_inflight.pop(session_key, None)
+                # Do not let a failed forced read resurrect same-session data.
+                # A newer cache for another account must remain untouched.
+                if self._course_root_cache and self._course_root_cache[0] == session_key:
+                    self._course_root_cache = None
+                pending.set_exception(error)
+            raise
 
     @staticmethod
     def _cover_url(item: Any) -> str:
@@ -217,7 +292,7 @@ class XuexitongAdapter:
                 _course_ids(key)
             except ValueError:
                 continue
-            title = (course_name.get("title") or course_name.get_text(strip=True) or "").strip()[:200]
+            title = clean_course_title(course_name.get("title") or course_name.get_text(strip=True), 200)
             if not title or key in seen:
                 continue
             seen.add(key)
@@ -225,13 +300,28 @@ class XuexitongAdapter:
                                   cover_url=cls._cover_url(item)))
         return courses
 
-    def list_courses(self) -> list[Course]:
+    def list_courses(self, *, force: bool = False) -> list[Course]:
         """Include course-folder contents, not only the default root listing.
 
         A failed folder read is reported as an error instead of presenting an
         incomplete root-only list as a successful full course synchronization.
         """
-        html = self._course_html()
+        try:
+            root_snapshot = self._session_snapshot()
+        except RuntimeError as error:
+            # Offline parser tests may inject _course_html and _session without
+            # installing credentials. Production reads always have a snapshot.
+            if str(error) != "XUEXITONG_SESSION_MISSING":
+                raise
+            root_snapshot = None
+        if root_snapshot is None:
+            folder_cookies, root_session_key = None, None
+            html = self._course_html(force=True) if force else self._course_html()
+        else:
+            # One captured account snapshot is used for the root page and all
+            # folder requests. The final key check only detects a later switch.
+            folder_cookies, root_session_key = root_snapshot
+            html = self._course_html(force=force, snapshot=root_snapshot)
         seen: set[str] = set()
         courses = self._parse_courses(html, seen)
         soup = BeautifulSoup(html, "html.parser")
@@ -244,15 +334,34 @@ class XuexitongAdapter:
         if len(folder_ids) > 50:
             raise RuntimeError("XUEXITONG_TOO_MANY_FOLDERS")
         if folder_ids:
-            with _session() as session:
-                for folder_id in folder_ids:
+            def read_folder(folder_id: str) -> list[Course]:
+                # requests.Session is not shared between worker threads. Each
+                # request uses the same captured account snapshot instead.
+                session_factory = _session if folder_cookies is None else lambda: _session(folder_cookies)
+                with session_factory() as session:
                     response = session.post(
                         COURSES_URL,
                         data={"courseType": 1, "courseFolderId": folder_id,
                               "query": "", "superstarClass": 0},
                         timeout=(5, 12), allow_redirects=False,
                     )
-                    courses.extend(self._parse_courses(_checked(response), seen))
+                    return self._parse_courses(_checked(response), set())
+
+            workers = min(COURSE_FOLDER_MAX_WORKERS, len(folder_ids))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as executor:
+                folder_results = list(executor.map(read_folder, folder_ids))
+            # Preserve server folder order while deduplicating in one thread.
+            for folder_courses in folder_results:
+                for course in folder_courses:
+                    if course.course_id in seen:
+                        continue
+                    seen.add(course.course_id)
+                    courses.append(course)
+        # A credential switch during folder reads must never return mixed data.
+        current_session_key = self._session_key(credentials.load()) if root_session_key is not None else None
+        if root_session_key is not None and current_session_key != root_session_key:
+            self._drop_course_cache(root_session_key)
+            raise RuntimeError("XUEXITONG_SESSION_CHANGED")
         return courses
 
     @staticmethod
@@ -277,7 +386,8 @@ class XuexitongAdapter:
             seen.add(chapter_id)
             status = item.get_text(" ", strip=True)
             result.append({
-                "id": chapter_id, "title": (title_node.get_text(" ", strip=True) if title_node else f"章节 {len(result) + 1}")[:180],
+                "id": chapter_id, "title": clean_display_text(
+                    title_node.get_text(" ", strip=True) if title_node else f"章节 {len(result) + 1}", 180),
                 "completed": "已完成" in status, "locked": "解锁" in status and "未解锁" in status,
                 "unit": unit,
             })
@@ -288,7 +398,7 @@ class XuexitongAdapter:
                 heading = unit.select_one(".chapter_item .clicktitle")
                 if heading is not None and heading.find_parent("li") is not None:
                     heading = None
-                unit_title = heading.get_text(" ", strip=True)[:80] if heading else ""
+                unit_title = clean_display_text(heading.get_text(" ", strip=True), 80) if heading else ""
                 for item in unit.select("li"):
                     add(item, unit_title)
             return result

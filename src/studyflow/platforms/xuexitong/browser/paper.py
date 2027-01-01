@@ -197,6 +197,7 @@ def write_paper(
     base_dir: Path,
     questions: Sequence[Any],
     course: str = "",
+    course_id: str = "",
     chapter: str = "",
     mode: str = "",
     answers: dict[int, str] | None = None,
@@ -219,7 +220,21 @@ def write_paper(
     if not questions:
         return None
     folder = Path(base_dir) / PAPER_DIR_NAME
-    if course:
+    if course_id:
+        # Course-owned papers use an immutable course-ID token and a manifest.
+        # Title-only legacy folders remain unowned and are never auto-recycled.
+        from . import course_cleanup
+        folder = course_cleanup.managed_course_root(Path(base_dir), course_id)
+        if not folder.exists():
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+            except OSError:
+                return None
+            if not course_cleanup.write_manifest(folder, course_id):
+                return None
+    elif course:
+        folder = folder / _safe(course)
+    if course_id and course:
         folder = folder / _safe(course)
     if chapter:
         folder = folder / _safe(chapter)

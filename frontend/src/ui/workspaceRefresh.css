@@ -1,0 +1,91 @@
+/* Bili.Copilot-inspired Windows workspace refresh. Keep content dense, calm and readable. */
+.app.sf-shell:not(.dark){
+  --bg:#e9eef5;--panel:#ffffff;--panel-raised:#f7f9fc;--sf-menu-solid:#ffffff;
+  --text:#172033;--muted:#65728a;--line:#d9e0eb;--side:#f7f9fc;
+  --accent:#3558d4;--accent-strong:#2948b8;--accent-text:#2948b8;
+  --soft-accent:rgba(53,88,212,.10);--subtle:#eef2fb;
+  --success:#138b67;--success-bg:rgba(19,139,103,.11);
+  --warning:#a56a16;--warning-bg:rgba(214,151,48,.14);
+  --soft-shadow:0 10px 26px rgba(42,58,84,.10);
+  background:linear-gradient(135deg,#eef3f9 0%,#e7edf5 48%,#f5f8fc 100%);
+}
+.app.sf-shell:not(.dark) .sf-window-titlebar,
+.app.sf-shell:not(.dark) .sf-floating-nav{background:#f9fbfe;border-color:#d8e0ec;box-shadow:0 8px 24px rgba(42,58,84,.07)}
+.app.sf-shell:not(.dark) .main{background:#f9fbfe;border-color:#d8e0ec;box-shadow:0 10px 30px rgba(42,58,84,.08)}
+.app.sf-shell:not(.dark) .sf-workspace-header{background:rgba(249,251,254,.94);border-color:#d8e0ec}
+.app.sf-shell:not(.dark) .sf-floating-nav .nav.active{background:linear-gradient(100deg,rgba(53,88,212,.14),rgba(43,191,161,.08));border-color:rgba(53,88,212,.18);box-shadow:inset 3px 0 #3558d4}
+.app.sf-shell:not(.dark) .sf-workspace-platform-icon{background:linear-gradient(145deg,#3558d4,#2bbfa1);color:#fff}
+.app.sf-shell:not(.dark) .sf-course-card,.app.sf-shell:not(.dark) .platform-card,
+.app.sf-shell:not(.dark) .settings-card,.app.sf-shell:not(.dark) .sf-course-catalog,
+.app.sf-shell:not(.dark) .sf-course-playback-stage,.app.sf-shell:not(.dark) .sf-platform-courses{
+  border-color:#d9e0eb;background:#fff;box-shadow:0 8px 22px rgba(42,58,84,.07)
+}
+.app.sf-shell:not(.dark) .sf-platform-courses{padding:18px 18px 20px;border-radius:16px}
+.app.sf-shell:not(.dark) .sf-platform-workspace>.sf-platform-courses{padding-top:18px}
+.app.sf-shell:not(.dark) .sf-search{background:#f7f9fc;border-color:#d9e0eb}
+.app.sf-shell:not(.dark) .empty{max-width:760px;margin:8px auto 0;padding:38px 22px;border-color:#cfd8e7;background:#f7f9fc}
+.app.sf-shell:not(.dark) .sf-course-workspace{gap:10px}
+.app.sf-shell:not(.dark) .sf-course-detail-topline{padding:10px 12px;border:1px solid #d9e0eb;border-radius:14px;background:#fff;box-shadow:0 6px 18px rgba(42,58,84,.06)}
+.app.sf-shell:not(.dark) .sf-course-playback-stage{padding:16px;border-radius:16px}
+.app.sf-shell:not(.dark) .sf-course-mode-bar{padding:9px 11px;border:1px solid #d9e0eb;border-radius:11px;background:#f7f9fc}
+.app.sf-shell:not(.dark) .sf-course-catalog{padding:0}
+.app.sf-shell:not(.dark) .metric{border-color:#d9e0eb;background:#fff;box-shadow:0 7px 18px rgba(42,58,84,.06)}
+.app.sf-shell:not(.dark) .metric:nth-child(2){border-top:3px solid #2bbfa1}
+.app.sf-shell:not(.dark) .metric:nth-child(3){border-top:3px solid #e67a54}
+.app.sf-shell:not(.dark) .sf-course-card{overflow:hidden}
+.app.sf-shell:not(.dark) .sf-course-open{color:#2948b8}
+.app.sf-shell:not(.dark) .sf-course-open:hover{background:rgba(53,88,212,.08)}
+.app.sf-shell:not(.dark) .sf-section,.app.sf-shell:not(.dark) .sf-log-list,.app.sf-shell:not(.dark) .sf-history-list{max-width:1120px}
+.app.sf-shell:not(.dark) .sf-header-actions .theme-button{background:#fff;border-color:#d9e0eb}
+.app.sf-shell:not(.dark) .sf-header-actions .theme-button:hover{background:rgba(53,88,212,.08);border-color:rgba(53,88,212,.3)}
+.app.sf-shell:not(.dark) .sf-account-entry{background:#fff;border-color:#d9e0eb}
+.app.sf-shell:not(.dark) .sf-workspace-status-strip{border-color:#d9e0eb;background:#f7f9fc}
+.app.sf-shell:not(.dark) .sf-workspace-status-strip span{color:#65728a}
+.app.sf-shell:not(.dark) .sf-workspace-status-strip span.is-ok{color:#138b67;background:rgba(19,139,103,.08)}
+.app.sf-shell:not(.dark) .sf-workspace-status-strip span.is-pending{color:#a56a16;background:rgba(214,151,48,.10)}
+
+/* Ant Design Pro style status rail: compact, factual and easy to scan. */
+.sf-workspace-status-strip{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto;padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--panel-raised)}
+.sf-workspace-status-strip span{display:inline-flex;align-items:center;gap:5px;min-width:0;padding:5px 8px;border-radius:8px;color:var(--muted);font-size:10px;line-height:1;white-space:nowrap}
+.sf-workspace-status-strip span.is-ok{color:var(--success);background:var(--success-bg)}
+.sf-workspace-status-strip span.is-pending{color:var(--warning);background:var(--warning-bg)}
+@media(max-width:920px){
+  .sf-workspace-status-strip{gap:3px;padding:3px}
+  .sf-workspace-status-strip span{padding:4px 5px;overflow:visible;white-space:nowrap}
+}
+@media(max-width:720px){
+  .sf-workspace-status-strip{max-width:none;overflow:visible}
+  .sf-workspace-status-strip span{max-width:none;font-size:12px}
+  .sf-workspace-status-strip span svg{flex:none;width:12px;height:12px}
+}
+@media(max-width:600px){
+  .sf-workspace-status-strip{max-width:none;gap:3px}
+  .sf-workspace-status-strip span{max-width:none;padding:4px 4px;font-size:12px}
+  .sf-workspace-status-strip span svg{width:11px;height:11px}
+}
+
+/* Embedded login workspace */
+:is(.sf-shell,.sf-account-dialog) .sf-embedded-login{gap:14px}
+:is(.sf-shell,.sf-account-dialog) .sf-login-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:var(--soft-accent)}
+:is(.sf-shell,.sf-account-dialog) .sf-login-intro>div{display:grid;gap:3px;min-width:0}
+:is(.sf-shell,.sf-account-dialog) .sf-login-intro strong{font-size:13px;color:var(--text)}
+:is(.sf-shell,.sf-account-dialog) .sf-login-intro span{font-size:10px;color:var(--muted);line-height:1.45}
+:is(.sf-shell,.sf-account-dialog) .sf-login-safe{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--success);font-size:10px;white-space:nowrap}
+:is(.sf-shell,.sf-account-dialog) .sf-login-methods{display:flex;gap:6px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--panel-raised)}
+:is(.sf-shell,.sf-account-dialog) .sf-login-methods button{flex:1;min-height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;cursor:pointer}
+:is(.sf-shell,.sf-account-dialog) .sf-login-methods button.active{background:var(--panel);color:var(--accent-text);font-weight:700;box-shadow:0 2px 7px rgba(0,0,0,.08)}
+:is(.sf-shell,.sf-account-dialog) .sf-embedded-qr{display:grid;gap:10px;justify-items:center}
+:is(.sf-shell,.sf-account-dialog) .sf-embedded-qr-image{display:grid;place-items:center;width:min(100%,272px);aspect-ratio:1;padding:15px;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:0 7px 18px rgba(0,0,0,.08)}
+:is(.sf-shell,.sf-account-dialog) .sf-embedded-qr-image img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto}
+:is(.sf-shell,.sf-account-dialog) .sf-embedded-qr-placeholder{display:grid;justify-items:center;gap:8px;color:var(--muted);font-size:11px;text-align:center}
+:is(.sf-shell,.sf-account-dialog) .sf-embedded-password{display:grid;gap:11px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--panel-raised)}
+:is(.sf-shell,.sf-account-dialog) .sf-password-input{position:relative;display:block}
+:is(.sf-shell,.sf-account-dialog) .sf-password-input input{padding-right:40px}
+:is(.sf-shell,.sf-account-dialog) .sf-password-toggle{position:absolute;right:6px;top:50%;display:grid;place-items:center;width:28px;height:28px;transform:translateY(-50%);border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer}
+:is(.sf-shell,.sf-account-dialog) .sf-password-toggle:hover{color:var(--accent-text);background:var(--soft-accent)}
+:is(.sf-shell,.sf-account-dialog) .sf-remember-line{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}
+:is(.sf-shell,.sf-account-dialog) .sf-remember-line input{accent-color:var(--accent)}
+:is(.sf-shell,.sf-account-dialog) .sf-login-native-fallback{padding-top:10px;border-top:1px dashed var(--line)}
+:is(.sf-shell,.sf-account-dialog) .sf-login-native-fallback summary{color:var(--muted);font-size:11px;cursor:pointer}
+:is(.sf-shell,.sf-account-dialog) .sf-login-native-fallback .sf-login-feedback{margin:9px 0}
+@media(max-width:620px){:is(.sf-shell,.sf-account-dialog) .sf-login-intro{display:grid}.app.sf-shell:not(.dark) .sf-platform-courses{padding:14px}.app.sf-shell:not(.dark) .sf-course-playback-stage{padding:12px}}

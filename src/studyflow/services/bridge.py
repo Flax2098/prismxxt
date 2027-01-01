@@ -27,6 +27,7 @@ from studyflow.platforms.xuexitong.browser import ai as xuexitong_ai
 from studyflow.platforms.xuexitong.browser import cdp as browser_cdp
 from studyflow.platforms.xuexitong.browser import engine as automation_engine
 from studyflow.platforms.xuexitong.browser import launcher as browser_launcher
+from studyflow.platforms.xuexitong.browser import course_cleanup
 from studyflow.platforms.xuexitong.browser import paper as quiz_paper
 from studyflow.platforms.xuexitong.browser import progress as xuexitong_progress
 from studyflow.platforms.xuexitong.browser import quiz_action
@@ -144,16 +145,20 @@ def _fail(request_id: Any, code: str) -> dict[str, Any]:
 def _automation_start(engine: automation_engine.AutomationEngine, request: dict[str, Any]) -> dict[str, Any]:
     course_id = request.get("course_id")
     chapter_id = request.get("chapter_id")
+    course_title = request.get("course_title")
     if not isinstance(course_id, str) or not COURSE_KEY.fullmatch(course_id):
         return {"error": "INVALID_REQUEST"}
     if chapter_id is not None and (not isinstance(chapter_id, str)
                                    or not CHAPTER_ID.fullmatch(chapter_id)):
         return {"error": "INVALID_REQUEST"}
+    if course_title is not None and (not isinstance(course_title, str) or len(course_title) > 200):
+        return {"error": "INVALID_REQUEST"}
     options = request.get("options")
     if options is not None and not isinstance(options, dict):
         return {"error": "INVALID_REQUEST"}
     try:
-        return {"data": engine.start({"course_id": course_id, "chapter_id": chapter_id or "",
+        return {"data": engine.start({"course_id": course_id, "course_title": course_title or "",
+                                      "chapter_id": chapter_id or "",
                                       "options": options or {}})}
     except automation_engine.EngineError as exc:
         return {"error": exc.code}
@@ -257,7 +262,7 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(platform, str) or platform not in ADAPTERS:
             return _fail(request_id, "UNKNOWN_PLATFORM")
         try:
-            courses = ADAPTERS[platform].list_courses()
+            courses = ADAPTERS[platform].list_courses(force=request.get("refresh") is True)
         except Exception:
             return _fail(request_id, "PLATFORM_NOT_READY")
         return _ok(request_id, [_course_payload(course) for course in courses])
@@ -302,6 +307,12 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
             return _ok(request_id, data)
         except Exception:
             return _fail(request_id, "XUEXITONG_CACHE_UNAVAILABLE")
+
+    if operation == "xuexitong.cleanup.status":
+        course_key = request.get("course_id")
+        if not isinstance(course_key, str) or not COURSE_KEY.fullmatch(course_key):
+            return _fail(request_id, "INVALID_REQUEST")
+        return _ok(request_id, course_cleanup.status(course_key))
 
     if operation in ("xuexitong.session.configure", "xuexitong.session.clear"):
         xuexitong_login.cancel_pending_qr()

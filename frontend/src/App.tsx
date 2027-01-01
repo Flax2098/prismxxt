@@ -15,7 +15,7 @@ import {UpdatePanel} from "./components/UpdatePanel";
 import {ReleaseNotesDialog} from "./ui/ReleaseNotesDialog";
 import {useReleaseChangelog} from "./useReleaseChangelog";
 import {PrismxxtConsentGate} from "./components/prismxxtConsentGate";
-import {fetchStatuses,fetchCoursesFromDesktop,friendlyBridgeError,isDesktop,xuexitongAutomationStatus,type XuexitongSessionAccount} from "./bridge";
+import {fetchStatuses,fetchCoursesFromDesktop,friendlyBridgeError,isWindowsDesktop,xuexitongAutomationStatus,type XuexitongSessionAccount} from "./bridge";
 import {AccountDialog} from "./components/AccountDialog";
 import {useAccountProfile} from "./components/AccountProfile";
 import type {Course,Platform,PlatformState} from "./types";
@@ -44,7 +44,7 @@ const PLATFORM_LOGIN_EXPANDED_KEY="studyflow.nav.platform-login-expanded";
 const RECENT_COURSES_KEY="studyflow.courses.recent";
 type CourseSyncPhase="idle"|"syncing"|"synced"|"failed";
 type PlatformSettingsSection="account"|"parameters"|"advanced";
-type CourseSyncFeedback={phase:CourseSyncPhase;error:string};
+type CourseSyncFeedback={phase:CourseSyncPhase;error:string;lastSuccessAt:number|null;lastAttemptAt:number|null;stale:boolean};
 type RecentCourseVisit={platform:Platform;course_id:string;at:number};
 function readPlatformLoginExpanded():Record<Platform,boolean>{
   try{
@@ -143,7 +143,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   platformsRef.current=platforms;
   const syncCheckpoints=useRef({xuexitong:newCourseSyncCheckpoint()});
   const [syncFeedback,setSyncFeedback]=useState<Record<Platform,CourseSyncFeedback>>({
-    xuexitong:{phase:"idle",error:""}
+    xuexitong:{phase:"idle",error:"",lastSuccessAt:null,lastAttemptAt:null,stale:true}
   });
   const [statusCheckRevision,setStatusCheckRevision]=useState(0);
   const lastStatusCheckAt=useRef(0);
@@ -167,7 +167,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     catch{/* Local visual preference only. */}
   },[platformLoginExpanded]);
   const initialized=useRef(false);
-  const desktop=isDesktop();
+  const desktop=isWindowsDesktop();
   const [consentAccepted,setConsentAccepted]=useState(!desktop);
   const releaseChangelog=useReleaseChangelog(desktop,consentAccepted);
   const {account,replace:replaceAccount}=useAccountProfile(desktop&&consentAccepted);
@@ -246,7 +246,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         const next={...previous};
         for(const status of statuses){
           if(platformInfo(status.platform)&&status.status!=="connected"){
-            next[status.platform]={phase:"idle",error:""};
+            next[status.platform]={...next[status.platform],phase:"idle",error:"",stale:true};
           }
         }
         return next;
@@ -285,20 +285,20 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const epoch=checkpoint.epoch;
     checkpoint.inFlight=true;
     checkpoint.lastAttempt=Date.now();
-    setSyncFeedback(previous=>({...previous,[platform]:{phase:"syncing",error:""}}));
+    setSyncFeedback(previous=>({...previous,[platform]:{...previous[platform],phase:"syncing",error:"",lastAttemptAt:Date.now()}}));
     if(manual){setBusy(platform);setNotice("");}
     try{
-      const list=await fetchCoursesFromDesktop(platform);
+      const list=await (manual?fetchCoursesFromDesktop(platform,true):fetchCoursesFromDesktop(platform));
       if(checkpoint.epoch!==epoch||platformsRef.current[platform].status!=="connected")return;
       checkpoint.lastSuccess=Date.now();
       setPlatforms(previous=>({...previous,[platform]:{...previous[platform],courses:list}}));
-      setSyncFeedback(previous=>({...previous,[platform]:{phase:"synced",error:""}}));
+      setSyncFeedback(previous=>({...previous,[platform]:{...previous[platform],phase:"synced",error:"",lastSuccessAt:Date.now(),stale:false}}));
       if(manual)setNotice(name+"已同步 "+list.length+" 门真实课程");
       recordEvent(name,manual?"同步课程":"自动同步课程","success","读取到 "+list.length+" 门真实课程");
     }catch(error){
       if(checkpoint.epoch!==epoch)return;
       const message=friendlyBridgeError(error);
-      setSyncFeedback(previous=>({...previous,[platform]:{phase:"failed",error:message}}));
+      setSyncFeedback(previous=>({...previous,[platform]:{...previous[platform],phase:"failed",error:message,stale:true}}));
       if(manual)setNotice(message);
       recordEvent(name,manual?"同步课程":"自动同步课程","warning",message);
     }finally{
@@ -320,6 +320,15 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       if(newStatusCheck||page==="platform-"+platform)void sync(platform);
     }
   },[desktop,consentAccepted,page,platforms.xuexitong.status,statusCheckRevision,sync]);
+
+  // Keep the course list and server progress reasonably fresh while the
+  // learning page remains open. The sync gate still prevents duplicate calls
+  // and keeps its normal freshness/retry limits.
+  useEffect(()=>{
+    if(!desktop||!consentAccepted||page!=="platform-xuexitong"||platforms.xuexitong.status!=="connected")return;
+    const timer=window.setInterval(()=>void sync("xuexitong"),30000);
+    return()=>window.clearInterval(timer);
+  },[desktop,consentAccepted,page,platforms.xuexitong.status,sync]);
 
   // Laptop sleep/overnight use may preserve an old UI "connected" flag.
   // Recheck the real session on wake before relying on cached course progress.
@@ -381,7 +390,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
   const invalidatePlatform=useCallback((platform:Platform,resetStatus=false)=>{
     invalidateCourseSync(syncCheckpoints.current[platform]);
-    setSyncFeedback(previous=>({...previous,[platform]:{phase:"idle",error:""}}));
+    setSyncFeedback(previous=>({...previous,[platform]:{...previous[platform],phase:"idle",error:"",stale:true}}));
     setPlatforms(previous=>({...previous,[platform]:resetStatus
       ?initialPlatforms[platform]
       :{...previous[platform],courses:[]}}));
@@ -586,12 +595,15 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const visible=platformCourses.filter(course=>
       course.title.toLocaleLowerCase().includes(search)||
       course.course_id.toLocaleLowerCase().includes(search));
+    const feedback=syncFeedback[platform];
+    const lastSuccess=feedback.lastSuccessAt?new Date(feedback.lastSuccessAt).toLocaleTimeString():"暂无成功同步";
+    const syncStatus=feedback.phase==="syncing"?"正在自动读取真实课程…":
+      feedback.phase==="failed"?"自动同步失败 · "+feedback.error:
+      feedback.stale?"同步结果可能已过期 · 上次成功 "+lastSuccess:
+      "自动同步正常 · 上次成功 "+lastSuccess;
     return <section className="sf-platform-courses" aria-label={platformNames[platform]+"课程列表"}>
       <div className="section-head"><h3>课程列表</h3>
-        <span className="sf-muted" role="status" aria-live="polite">
-          {syncFeedback[platform].phase==="syncing"?"正在自动读取真实课程…":
-           syncFeedback[platform].phase==="failed"?"课程同步失败，可点击「同步课程列表」重试":""}
-        </span>
+        <span className="sf-muted" role="status" aria-live="polite">{syncStatus}</span>
       </div>
       <div className="sf-search-toolbar">
         <label className="sf-search"><Search size={16}/><input type="search"

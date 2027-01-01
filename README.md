@@ -149,7 +149,9 @@ Rust 每次请求启动一次 `bin/studyflow-bridge/studyflow-bridge.exe`，按�
 
 ## 上游与许可证
 
-- 界面设计参考 LightC-UI；prismxxt 保留自己的实现，只借用设计思路，不把设计参考当作业务代码。
+- prismxxt 自身以 **GNU General Public License v3.0 (GPL-3.0)** 发布，完整许可证见仓库根目录的 [`LICENSE`](LICENSE)。
+- 本仓库保持公开，任何人都可以依照 GPL-3.0 fork、修改、再分发本项目及其源码，并须遵守该许可证的署名、许可和源码提供义务。
+- 本项目的界面、图标、字体和主题为独立实现，不包含受限的第三方源码或素材；第三方来源与许可记录见 [`docs/SOURCE_PROVENANCE.md`](docs/SOURCE_PROVENANCE.md) 和 [`docs/LICENSE_PROVENANCE.md`](docs/LICENSE_PROVENANCE.md)。
 - 已移除平台的合规材料仍随安装包保留在安装目录的 `legacy/zhidao` 下，仅用于许可证合规，不再是可运行功能。
 - 本项目不代表任何课程平台官方产品。
 

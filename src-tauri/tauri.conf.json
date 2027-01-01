@@ -13,10 +13,10 @@
     "windows": [
       {
         "title": "prismxxt",
-        "width": 1150,
-        "height": 780,
-        "minWidth": 720,
-        "minHeight": 560,
+        "width": 620,
+        "height": 360,
+        "minWidth": 560,
+        "minHeight": 320,
         "decorations": false,
         "center": true
       }
@@ -37,11 +37,11 @@
     ],
     "resources": {
       "../packaging/sidecar/studyflow-bridge": "bin/studyflow-bridge",
-      "../legacy/zhidao/使用条款与第三方声明.txt": "legal/使用条款与第三方声明.txt",
-      "../legacy/zhidao/隐私政策与数据说明.txt": "legal/隐私政策与数据说明.txt",
-      "../legacy/zhidao/StudyFlow-隐私补充说明.txt": "legal/StudyFlow-隐私补充说明.txt",
+      "../docs/legal/使用条款与第三方声明.txt": "legal/使用条款与第三方声明.txt",
+      "../docs/legal/隐私政策与数据说明.txt": "legal/隐私政策与数据说明.txt",
+      "../docs/legal/StudyFlow-隐私补充说明.txt": "legal/StudyFlow-隐私补充说明.txt",
       "../legacy/zhidao/LICENSE-GPL-3.0.txt": "legal/LICENSE-GPL-3.0.txt",
-      "../legacy/zhidao/SOURCE.md": "legal/SOURCE.md",
+      "../docs/legal/SOURCE.md": "legal/SOURCE.md",
       "../docs/SOURCE_PROVENANCE.md": "legal/STUDYFLOW_SOURCE_PROVENANCE.md",
       "../docs/LICENSE_PROVENANCE.md": "legal/THIRD_PARTY_LICENSES.md",
       "../docs/LICENSE_PROVENANCE.addendum.md": "legal/THIRD_PARTY_LICENSES_ADDENDUM.md"

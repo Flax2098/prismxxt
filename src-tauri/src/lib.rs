@@ -12,6 +12,45 @@ use tauri::Manager;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
+#[cfg(windows)]
+fn focus_existing_instance() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow, ShowWindow, SW_RESTORE};
+    let title: Vec<u16> = "prismxxt".encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        let window = FindWindowW(std::ptr::null(), title.as_ptr());
+        if !window.is_null() {
+            ShowWindow(window, SW_RESTORE);
+            SetForegroundWindow(window);
+        }
+    }
+}
+
+// A shortcut, an installer and a pinned taskbar entry may all point to the
+// same executable. A named Windows mutex makes them one process and therefore
+// one tray icon. The handle intentionally stays open until process exit.
+#[cfg(windows)]
+fn acquire_single_instance() -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS};
+    use windows_sys::Win32::System::Threading::CreateMutexW;
+    let name: Vec<u16> = "Local\\prismxxt-single-instance"
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let handle = unsafe { CreateMutexW(std::ptr::null(), 1, name.as_ptr()) };
+    if handle.is_null() {
+        return true;
+    }
+    if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+        focus_existing_instance();
+        unsafe { CloseHandle(handle) };
+        return false;
+    }
+    true
+}
+
+#[cfg(not(windows))]
+fn acquire_single_instance() -> bool { true }
+
 // prismxxt ships exactly one learning platform: 学习通 (xuexitong). The
 // stateful workflows (heartbeat, embedded browser, automation and session
 // setup) keep a single long-lived Python process; every other operation is a
@@ -99,11 +138,11 @@ fn consent_flag_path() -> Result<PathBuf, String> {
 
 fn read_legal_resource(app: &tauri::AppHandle, name: &str, max_bytes: u64) -> Result<String, String> {
     let packaged = app.path().resource_dir().ok().map(|dir| dir.join("legal").join(name));
-    // The source tree keeps the published legal texts next to the legacy
-    // folder that ships them; only the documents themselves are read here.
+    // The source tree keeps the published legal texts in the current Windows
+    // desktop documentation folder; only the documents themselves are read here.
     let development = if cfg!(debug_assertions) {
         Some(PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("..").join("legacy").join("zhidao").join(name))
+            .join("..").join("docs").join("legal").join(name))
     } else {
         None
     };
@@ -428,6 +467,7 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
             if request.get("course_id").is_some_and(course_scope_arg)
             && (operation != "xuexitong.chapter.tasks"
                 || request.get("chapter_id").is_some_and(digit_id_arg)) => Ok(()),
+        "xuexitong.cleanup.status" if request.get("course_id").is_some_and(course_scope_arg) => Ok(()),
         "xuexitong.heartbeat.start"
             if request.get("course_id").is_some_and(course_scope_arg)
             && request.get("settings").map_or(true, |value| value.is_object())
@@ -455,6 +495,8 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
         "xuexitong.automation.start"
             if request.get("course_id").is_some_and(course_scope_arg)
             && request.get("chapter_id").map_or(true, digit_id_arg)
+            && request.get("course_title").map_or(true, |value|
+                value.as_str().is_some_and(|text| !text.is_empty() && text.chars().count() <= 200))
             && request.get("options").map_or(true, |value| value.is_object())
             && automation_option(request, "playback_speed").map_or(true, |value|
                 value.as_f64().is_some_and(|n| (1.0..=4.0).contains(&n)))
@@ -863,6 +905,14 @@ fn show_startup_error(message: &str) {
     eprintln!("{message}");
 }
 pub fn run() {
+    #[cfg(not(windows))]
+    {
+        show_startup_error("prismxxt 仅支持 Windows 桌面端");
+        return;
+    }
+    if !acquire_single_instance() {
+        return;
+    }
     if let Err(message) = prepare_runtime_dirs() {
         show_startup_error(&message);
         std::process::exit(1);

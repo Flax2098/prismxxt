@@ -41,6 +41,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
+from studyflow.core.text import clean_course_title, clean_display_text
 from . import session_handoff
 from .control import TaskAborted, TaskControl
 
@@ -710,8 +711,7 @@ class XuexitongPageError(Exception):
 
 # --- pure helpers ---------------------------------------------------------
 def _clean(value: Any, limit: int = 200) -> str:
-    text = " ".join(str(value or "").split())
-    return text[:limit]
+    return clean_display_text(value, limit)
 
 
 def _int_or(value: Any, fallback: int) -> int:
@@ -1206,7 +1206,7 @@ class XuexitongPage:
         from the course list. No stable heading selector is known there, so the document
         title is returned verbatim instead of an invented selector.
         """
-        title = _clean(self._eval(_js(_JS_TITLE)))
+        title = clean_course_title(self._eval(_js(_JS_TITLE)))
         if title:
             self._course_title = title
         return title or self._course_title

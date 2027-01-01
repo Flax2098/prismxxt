@@ -24,7 +24,8 @@ node_modules/
 *.egg-info/
 src-tauri/target/
 packaging/sidecar/
-src-tauri/icons/
+# Tauri's Windows bundle requires the checked-in icon assets referenced by
+# src-tauri/tauri.conf.json.
 src-tauri/gen/
 .cargo/
 

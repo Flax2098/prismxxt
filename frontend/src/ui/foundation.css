@@ -1,13 +1,23 @@
 /* prismxxt desktop shell — compact glass surfaces, graphite palette and green accent. */
+@font-face{
+  font-family:"StudyFlow Math";
+  src:url("/fonts/NotoSansMath-Regular.ttf") format("truetype");
+  font-style:normal;font-weight:400;font-display:swap;
+}
+@font-face{
+  font-family:"StudyFlow Symbols";
+  src:url("/fonts/NotoSansSymbols2-Regular.ttf") format("truetype");
+  font-style:normal;font-weight:400;font-display:swap;
+}
 .app.sf-shell,.app.sf-shell.dark{
-  --bg:#191f25;
-  --panel:rgba(43,50,57,.92);
-  --panel-raised:rgba(53,61,69,.92);
-  --sf-menu-solid:#2b333a;
-  --text:#edf2f3;
-  --muted:#a2adb5;
-  --line:rgba(255,255,255,.095);
-  --side:rgba(31,37,43,.96);
+  --bg:#05070c;
+  --panel:#0c1019;
+  --panel-raised:#121a29;
+  --sf-menu-solid:#0a0e17;
+  --text:#f5f7ff;
+  --muted:#9da9bd;
+  --line:rgba(255,255,255,.12);
+  --side:#080b13;
   --accent:#13d992;
   --accent-strong:#08bf7b;
   --accent-text:#56e9aa;
@@ -17,7 +27,7 @@
   --success-bg:rgba(19,217,146,.13);
   --warning:#e7b66d;
   --warning-bg:rgba(231,182,109,.12);
-  --soft-shadow:0 15px 38px rgba(0,0,0,.22);
+  --soft-shadow:0 18px 48px rgba(0,0,0,.48);
   --sf-icon-control-size:32px;
   --sf-control-height:35px;
   --sf-control-radius:10px;
@@ -27,17 +37,17 @@
   --sf-focus-offset:2px;
 }
 .app.sf-shell{
+  position:relative;
+  isolation:isolate;
   display:flex;
   gap:12px;
   min-height:100vh;
   padding:12px;
   color:var(--text);
-  background:
-    radial-gradient(900px 620px at 100% 0%,rgba(16,202,132,.075),transparent 58%),
-    radial-gradient(700px 520px at 0% 100%,rgba(100,125,139,.07),transparent 60%),
-    linear-gradient(145deg,#171c22,#20262d);
+  background:var(--bg);
   transition:background .2s,color .2s;
 }
+.sf-shell>*{position:relative;z-index:1}
 .app.sf-shell.dark{color-scheme:dark}
 .app.sf-shell:not(.dark){
   color-scheme:light;
@@ -64,7 +74,9 @@
     linear-gradient(145deg,#e9efeb,#f4f7f4);
 }
 .sf-shell,.sf-shell *{box-sizing:border-box}
-.sf-shell button,.sf-shell input,.sf-shell select{font:inherit}
+.sf-shell button,.sf-shell input,.sf-shell select,.sf-shell textarea{font:inherit}
+.sf-shell :is(input,select,textarea,button){font-family:"StudyFlow Symbols","Segoe UI",system-ui,sans-serif}
+.sf-shell .sf-math,.sf-shell [data-symbolic-text="true"]{font-family:"StudyFlow Math","StudyFlow Symbols","Cambria Math","Segoe UI Symbol",serif}
 .sf-shell .nav{
   width:100%;min-width:0;display:flex;align-items:center;gap:12px;
   margin:0;padding:11px 12px;
@@ -90,10 +102,18 @@
   margin:0;padding:20px clamp(18px,2.4vw,34px) 26px;
   border:1px solid var(--line);border-radius:21px;
   color:var(--text);
-  background:linear-gradient(155deg,rgba(43,50,57,.94),rgba(31,37,43,.96));
+  background:var(--panel);
   box-shadow:var(--soft-shadow);
   /* Nearly opaque gradient: full-page background blur forces extra WebView compositing. */
 }
+.sf-shell .sf-header{
+  position:sticky;
+  top:0;
+  z-index:8;
+  background:color-mix(in srgb,var(--panel) 93%,transparent);
+  backdrop-filter:blur(10px);
+}
+.sf-shell.dark .sf-header{box-shadow:0 10px 24px rgba(0,0,0,.18)}
 .sf-shell:not(.dark) .main{background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(245,249,246,.97))}
 .sf-shell .sf-header{
   display:flex;justify-content:space-between;align-items:center;gap:16px;
@@ -657,6 +677,14 @@
 .sf-shell .sf-recent-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent-strong),#65eab0)}
 .sf-shell .sf-recent-detail{flex:none;min-height:31px;padding:6px 9px;font-size:10px}
 .sf-shell .sf-log-list{overflow:hidden;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.sf-shell.dark .sf-log-list{
+  border-color:color-mix(in srgb,var(--accent) 28%,var(--line));
+  background:
+    radial-gradient(420px 180px at 100% 0%,color-mix(in srgb,var(--accent) 11%,transparent),transparent 74%),
+    linear-gradient(145deg,#081018,#0c1721 56%,#0a1119);
+  color:var(--text);
+}
+.sf-shell.dark .sf-log-list :is(p,li,span,small,strong,time){color:inherit}
 .sf-shell .sf-log-row{display:flex;align-items:flex-start;gap:10px;padding:11px 13px}
 .sf-shell .sf-log-row+.sf-log-row{border-top:1px solid var(--line)}
 .sf-shell .sf-log-indicator{width:7px;height:7px;flex:none;margin-top:5px;border-radius:50%;background:var(--muted)}
@@ -1520,9 +1548,9 @@
   grid-column:1 / -1;
   grid-row:1;
   display:grid;
-  grid-template-columns:clamp(172px,16vw,202px) minmax(0,1fr) auto;
+  grid-template-columns:minmax(112px,.95fr) minmax(145px,1.8fr) minmax(96px,.85fr) auto;
   align-items:center;
-  gap:18px;
+  gap:10px;
   min-width:0;
   margin:0;
   padding:12px 16px;
@@ -1707,26 +1735,49 @@
 }
 @media(max-width:900px){
   .sf-shell .sf-workspace-header{
-    grid-template-columns:168px minmax(0,1fr) auto;
-    gap:10px;
-    padding:11px;
+    grid-template-columns:minmax(106px,.95fr) minmax(140px,1.7fr) minmax(92px,.85fr) auto;
+    gap:8px;
+    padding:10px;
   }
   .sf-shell .sf-mode{display:none}
 }
 @media(max-width:720px){
-  .sf-shell .sf-workspace-header{grid-template-columns:144px minmax(0,1fr) auto}
-  .sf-shell .sf-workspace-platform-icon{width:30px;height:30px}
-  .sf-shell .sf-workspace-platform{gap:7px;padding-right:9px}
-  .sf-shell .sf-workspace-header .theme-button{width:31px;height:31px}
-  .sf-shell .sf-header-actions{gap:5px}
+  .app.sf-shell{grid-template-columns:92px minmax(0,1fr);gap:7px;padding:7px}
+  .sf-shell .sf-workspace-header{
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:6px;
+    padding:8px;
+    overflow:hidden;
+  }
+  .sf-shell .sf-workspace-platform{flex:0 1 96px;min-width:72px}
+  .sf-shell .sf-workspace-progress{flex:1 1 auto;min-width:70px}
+  .sf-shell .sf-workspace-status-strip{flex:0 1 112px;max-width:112px}
+  .sf-shell .sf-header-actions{flex:0 0 auto}
+  .sf-shell .sf-workspace-platform-icon{width:28px;height:28px}
+  .sf-shell .sf-workspace-platform{gap:6px;padding-right:7px}
+  .sf-shell .sf-workspace-platform strong{font-size:12px}
+  .sf-shell .sf-workspace-header .theme-button{width:30px;height:30px}
+  .sf-shell .sf-header-actions{gap:4px;min-width:0}
+  .sf-shell .sf-floating-nav{top:7px;height:calc(100vh - 14px);padding:9px 4px}
+  .sf-shell .sf-floating-nav__heading{padding-left:3px;font-size:9px}
+  .sf-shell .sf-floating-nav .nav{gap:4px;padding:7px 3px;font-size:10px}
+  .sf-shell .sf-floating-nav .nav svg{width:15px;height:15px}
 }
 @media(max-width:600px){
+  .app.sf-shell{grid-template-columns:84px minmax(0,1fr);gap:6px;padding:6px}
   .sf-shell .sf-workspace-header{
-    grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);
-    row-gap:8px;
+    gap:4px;
+    padding:7px;
   }
-  .sf-shell .sf-header-actions{grid-column:1/-1;justify-content:flex-end}
+  .sf-shell .sf-workspace-platform{flex-basis:82px;min-width:60px}
+  .sf-shell .sf-workspace-progress{min-width:58px}
+  .sf-shell .sf-workspace-status-strip{flex-basis:82px;max-width:82px}
+  .sf-shell .sf-header-actions{gap:3px;min-width:0}
   .sf-shell .sf-workspace-platform{border-right:0}
+  .sf-shell .sf-workspace-platform-icon{width:25px;height:25px}
+  .sf-shell .sf-workspace-platform strong{font-size:11px}
 }
 @media(max-width:500px){
   .sf-shell .sf-workspace-progress-course strong{font-size:11px}
@@ -1893,31 +1944,39 @@
    Only workspace content scrolls; the status strip never jumps on navigation. */
 .app.sf-shell{
   height:100vh;min-height:100vh;overflow:hidden;
-  grid-template-rows:34px auto minmax(0,1fr);
+  grid-template-rows:28px 28px minmax(0,1fr);
   align-items:stretch;
+  row-gap:0;
+  column-gap:8px;
 }
 .sf-shell .sf-window-titlebar{
   grid-column:1/-1;grid-row:1;
   display:flex;align-items:center;justify-content:space-between;
-  min-width:0;height:34px;padding:0 4px 0 10px;
+  min-width:0;height:28px;padding:0 4px 0 10px;
   border:1px solid var(--line);border-radius:12px;
   background:var(--side);color:var(--text);user-select:none;
 }
 .sf-shell .sf-window-titlebar-brand{
   display:flex;align-items:center;gap:8px;
   min-width:0;flex:1;height:100%;
-  font-size:11px;font-weight:700;
+  font-size:12px;font-weight:700;
 }
 .sf-shell .sf-window-titlebar-brand span{
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+.sf-shell .sf-window-titlebar-brand .sf-window-platform-badge{
+  flex:none;overflow:visible;text-overflow:clip;
+  padding:3px 7px;border:1px solid rgba(19,217,146,.24);border-radius:999px;
+  color:var(--accent-text);background:var(--soft-accent);
+  font-size:9px;font-weight:700;letter-spacing:.1px;line-height:1.2;
+}
 .sf-shell .sf-window-titlebar-brand svg{flex:none;color:var(--accent-text)}
 .sf-shell .sf-window-titlebar-actions{
-  display:flex;align-items:center;align-self:stretch;flex:none;gap:2px;
+  display:flex;align-items:center;align-self:stretch;flex:none;gap:1px;
 }
 .sf-shell .sf-window-control{
   display:grid;place-items:center;align-self:center;
-  flex:none;width:35px;height:29px;padding:0;
+  flex:none;width:28px;height:28px;padding:0;
   background:transparent;border:0;border-radius:7px;
   color:var(--muted);cursor:pointer;
 }
@@ -1934,7 +1993,14 @@
 .sf-shell .sf-workspace-header{
   grid-column:1/-1;grid-row:2;
   position:relative;z-index:30;
+  display:grid;
+  grid-template-columns:minmax(84px,1.05fr) minmax(90px,1.2fr) minmax(180px,1.8fr) max-content;
+  align-items:center;
+  gap:6px;
+  height:28px;
+  padding:2px 8px;
   margin:0;min-width:0;align-self:stretch;
+  overflow:hidden;
 }
 .sf-shell .sf-floating-nav{
   grid-column:1;grid-row:3;top:auto;
@@ -1942,8 +2008,9 @@
 }
 .sf-shell .main{
   grid-column:2;grid-row:3;min-height:0;height:100%;max-height:100%;
-  overflow-y:auto;overscroll-behavior:contain;
+  min-width:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
 }
+.sf-shell .sf-page-surface{min-width:0;max-width:100%;}
 .sf-shell .sf-workspace-empty-progress{
   display:flex;align-items:center;justify-content:space-between;gap:14px;
   min-width:0;width:100%;
@@ -1958,14 +2025,44 @@
   font-size:18px;font-weight:740;color:var(--text);
 }
 @media(max-width:720px){
-  .app.sf-shell{grid-template-rows:32px auto minmax(0,1fr)}
-  .sf-shell .sf-window-titlebar{height:32px;padding-left:8px}
-  .sf-shell .sf-window-control{width:31px;height:27px}
+  .app.sf-shell{grid-template-columns:132px minmax(0,1fr);grid-template-rows:28px 28px minmax(0,1fr);column-gap:7px;row-gap:0;padding:7px}
+  .sf-shell .sf-window-titlebar{height:28px;padding-left:8px}
+  .sf-shell .sf-window-control{width:28px;height:28px}
+  .sf-shell .sf-workspace-header{
+    grid-template-columns:minmax(80px,1fr) minmax(86px,1.1fr) minmax(180px,1.75fr) max-content;
+    gap:5px;padding:2px 6px;
+  }
+  .sf-shell .sf-workspace-platform{min-width:0;gap:5px;padding-right:6px}
+  .sf-shell .sf-workspace-platform-icon{width:24px;height:24px}
+  .sf-shell .sf-workspace-platform strong{font-size:12px}
+  .sf-shell .sf-workspace-platform small{font-size:12px}
+  .sf-shell .sf-workspace-progress{min-width:0}
+  .sf-shell .sf-workspace-progress strong{font-size:12px}
+  .sf-shell .sf-workspace-status-strip{min-width:180px;max-width:none;gap:4px;overflow:visible}
+  .sf-shell .sf-workspace-status-strip span{font-size:12px;padding:3px 5px;overflow:visible;white-space:nowrap}
+  .sf-shell .sf-header-actions{gap:4px;min-width:0}
+  .sf-shell .sf-header-actions .theme-button{width:28px;height:28px}
+  .sf-shell .sf-account-entry{height:28px;gap:4px;padding:0 5px 0 3px}
+  .sf-shell .sf-account-name{display:inline;max-width:42px;font-size:12px}
+  .sf-shell .sf-account-avatar{width:22px;height:22px}
+  .sf-shell .sf-floating-nav{width:100%;padding:9px 5px}
+  .sf-shell .sf-floating-nav__heading{padding:2px 6px 5px;font-size:12px}
+  .sf-shell .sf-floating-nav .nav{gap:7px;min-height:34px;padding:7px 6px;font-size:12px}
+  .sf-shell .sf-floating-nav .nav svg{width:16px;height:16px}
   .sf-shell .main{min-height:0;height:100%;max-height:100%}
   .sf-shell .sf-floating-nav{min-height:0;height:100%;max-height:100%}
 }
 @media(max-width:600px){
+  .app.sf-shell{grid-template-columns:124px minmax(0,1fr);grid-template-rows:28px 28px minmax(0,1fr);padding:6px;column-gap:6px}
+  .sf-shell .sf-workspace-header{grid-template-columns:minmax(74px,1fr) minmax(78px,1fr) minmax(180px,1.75fr) max-content;gap:4px;padding:2px 5px}
+  .sf-shell .sf-workspace-status-strip{min-width:180px}
+  .sf-shell .sf-floating-nav{padding:8px 4px}
+  .sf-shell .sf-floating-nav__heading{padding-left:5px}
+  .sf-shell .sf-floating-nav .nav{gap:6px;padding:7px 5px;font-size:12px}
   .sf-shell .sf-workspace-empty-progress{flex-wrap:wrap;gap:4px}
+}
+@media(max-width:520px){
+  .sf-shell .sf-window-titlebar-brand .sf-window-platform-badge{display:none}
 }
 
 /* A blocked launch must never retain the green "ready" treatment. */
@@ -2400,7 +2497,7 @@
   .sf-shell .sf-workspace-progress-layout{grid-template-columns:minmax(0,1fr) minmax(120px,175px);gap:9px}
 }
 @media(max-width:720px){
-  .sf-shell .sf-workspace-progress-layout{grid-template-columns:minmax(0,1fr);gap:5px}
+  .sf-shell .sf-workspace-progress-layout{grid-template-columns:minmax(0,1.15fr) minmax(110px,.85fr);gap:5px}
   .sf-shell .sf-workspace-progress-layout .sf-header-course-picker{font-size:10px}
   .sf-shell .sf-workspace-progress-layout .sf-course-picker-trigger{padding:5px 8px;font-size:11px}
 }

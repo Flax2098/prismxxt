@@ -9,6 +9,8 @@ const load=require("./helpers/load.cjs");
 const root=path.resolve(__dirname,"../..");
 const componentPath=path.join(root,"frontend/src/components/XuexitongHeartbeatPanel.tsx");
 const cssPath=path.join(root,"frontend/src/components/XuexitongHeartbeatPanel.css");
+const loginPath=path.join(root,"frontend/src/components/XuexitongPanels.tsx");
+const workspaceCssPath=path.join(root,"frontend/src/ui/workspaceRefresh.css");
 
 test("Xuexitong runtime has dedicated, responsive, shell-scoped styles",()=>{
   const component=fs.readFileSync(componentPath,"utf8");
@@ -18,11 +20,31 @@ test("Xuexitong runtime has dedicated, responsive, shell-scoped styles",()=>{
   for(const selector of [".sf-settings-row",".sf-actions",".sf-stat-grid",".sf-task-table",".sf-xxt-table-scroll",".sf-xxt-log"]){
     assert.ok(css.includes(".sf-shell .sf-xxt-runtime "+selector),selector+" must be scoped to Xuexitong");
   }
+  assert.match(component,/sf-xxt-docked-scroll/);
+  assert.match(component,/dockedScrollRef/);
+  assert.match(css,/\.sf-xxt-docked-scroll\{[\s\S]*position:fixed/);
+  assert.match(component,/最后成功更新/);
   assert.match(css,/@media\(max-width:850px\)/);
   assert.match(css,/@media\(max-width:620px\)/);
   assert.match(css,/@media\(max-width:460px\)/);
   assert.ok(fs.existsSync(componentPath)&&fs.existsSync(cssPath),
     "active source and scoped stylesheet must both exist");
+});
+
+test("account login stays inside the desktop workspace and clears password input",()=>{
+  const login=fs.readFileSync(loginPath,"utf8");
+  const css=fs.readFileSync(workspaceCssPath,"utf8");
+  assert.match(login,/xuexitongQrStart/);
+  assert.match(login,/xuexitongQrPoll/);
+  assert.match(login,/学习通扫码登录二维码/);
+  assert.match(login,/type=\{showPassword\?"text":"password"\}/);
+  assert.match(login,/finally\{setPasswordBusy\(false\);setPassword\(""\);\}/);
+  assert.match(login,/官方网页备用登录/);
+  assert.match(login,/openNativeFallback/);
+  assert.match(login,/打开官方登录窗口/);
+  assert.match(fs.readFileSync(path.join(root,"frontend/src/bridge.ts"),"utf8"),/XUEXITONG_QR_UNAVAILABLE/);
+  assert.match(css,/sf-embedded-qr-image/);
+  assert.match(css,/sf-embedded-password/);
 });
 
 test("Xuexitong empty course avoids a blank table and live tasks retain columns",async()=>{

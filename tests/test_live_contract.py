@@ -7,7 +7,7 @@ class LiveStub:
     def connection_info(self):
         return ConnectionInfo(Platform.XUEXITONG, True, "server verified")
 
-    def list_courses(self):
+    def list_courses(self, *, force=False):
         return [Course(platform=Platform.XUEXITONG, course_id="771", title="服务器课程")]
 
 

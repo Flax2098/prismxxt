@@ -6,7 +6,7 @@
 #define AppVersion "1.0.0-rc001"
 #define AppVerNumeric "1.0.0.1"
 #define AppPublisher "Elisoar"
-#define AppExeName "prismxxt.exe"
+#define AppExeName "studyflow.exe"
 #define RepoRoot "..\.."
 #define ReleaseDir RepoRoot + "\src-tauri\target\release"
 

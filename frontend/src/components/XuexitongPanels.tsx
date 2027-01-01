@@ -2,14 +2,15 @@ import {Fragment,useCallback,useEffect,useId,useLayoutEffect,useRef,useState} fr
 import type {Course} from "../types";
 import {
   friendlyBridgeError,request,xuexitongOfficialLoginOpen,xuexitongOfficialLoginPoll,xuexitongOfficialLoginCancel,
-  xuexitongSessionAccount,type XuexitongSessionAccount,type XuexitongSettings,type XuexitongTaskItem
+  xuexitongQrCancel,xuexitongQrPoll,xuexitongQrStart,xuexitongSessionAccount,xuexitongSessionLogin,
+  type XuexitongQrReply,type XuexitongSessionAccount,type XuexitongSettings,type XuexitongTaskItem
 } from "../bridge";
 import {
   TASK_KIND_LABELS,chapterOverview,filterXuexitongChapters,filterXuexitongTasks,
   type XuexitongChapter,type ChapterFilter,type TaskFilter,type CompletionFilter
 } from "../xuexitongCatalog";
 import {
-  CheckCircle2,ChevronRight,Circle,CircleDashed,Lock,RefreshCw,ScanSearch
+  CheckCircle2,ChevronRight,Circle,CircleDashed,Eye,EyeOff,KeyRound,Lock,QrCode,RefreshCw,ScanSearch
 } from "lucide-react";
 import {isXuexitongPendingScan,type XuexitongPendingScan} from "../xuexitongPending";
 import "./XuexitongPanels.css";
@@ -23,7 +24,8 @@ const initialSettings:XuexitongSettings={
 const taskLabels:Record<string,string>=TASK_KIND_LABELS;
 
 type OfficialLoginView=
-  | {phase:"idle"|"opening"|"pending"|"closed"}
+  | {phase:"idle"|"opening"|"closed"}
+  | {phase:"pending";hint?:string}
   | {phase:"confirmed";uid?:string}
   | {phase:"error";message:string};
 type OfficialLoginRun={attemptId?:string;timer?:number};
@@ -92,6 +94,7 @@ export function useXuexitongOfficialLogin(
           const poll=await xuexitongOfficialLoginPoll(attemptId);
           if(active.current!==run)return;
           if(poll?.state==="pending"){
+            if(poll.stage==="scanned")setView({phase:"pending",hint:"已检测到扫码，正在确认学习通会话…"});
             run.timer=window.setTimeout(()=>void tick(),OFFICIAL_LOGIN_POLL_MS);
           }else if(poll?.state==="confirmed"){
             active.current=null;
@@ -119,24 +122,152 @@ export function useXuexitongOfficialLogin(
   return {view,start,stop,cancel};
 }
 
-export function XuexitongOfficialLoginControls({desktop,login}:{
+type EmbeddedQrView={phase:"idle"|"starting"|"pending"|"confirmed"|"expired"|"error";image:string;attemptId:string;account?:XuexitongSessionAccount;message?:string};
+type EmbeddedQrRun={attemptId?:string;timer?:number};
+const EMBEDDED_QR_POLL_MS=1500;
+function qrImageSource(image:string){
+  if(!image)return "";
+  return image.startsWith("data:image/")?image:`data:image/png;base64,${image}`;
+}
+function useEmbeddedQrLogin(enabled:boolean,onConfirmed:(account:XuexitongSessionAccount|null)=>void){
+  const [view,setView]=useState<EmbeddedQrView>({phase:"idle",image:"",attemptId:""});
+  const active=useRef<EmbeddedQrRun|null>(null);
+  const callback=useRef(onConfirmed);
+  useLayoutEffect(()=>{callback.current=onConfirmed;},[onConfirmed]);
+  const stop=useCallback(()=>{
+    const run=active.current;
+    active.current=null;
+    if(run?.timer!==undefined)window.clearTimeout(run.timer);
+    if(run?.attemptId)void xuexitongQrCancel(run.attemptId).catch(()=>{});
+  },[]);
+  useEffect(()=>{
+    if(!enabled){stop();setView({phase:"idle",image:"",attemptId:""});}
+    return stop;
+  },[enabled,stop]);
+  const start=useCallback(async()=>{
+    if(!enabled||active.current)return;
+    const run:EmbeddedQrRun={};
+    active.current=run;
+    setView({phase:"starting",image:"",attemptId:""});
+    try{
+      const reply=await xuexitongQrStart();
+      if(active.current!==run){if(reply?.attempt_id)void xuexitongQrCancel(reply.attempt_id).catch(()=>{});return;}
+      if(!reply?.attempt_id||!reply.image)throw new Error("XUEXITONG_QR_UNAVAILABLE");
+      run.attemptId=reply.attempt_id;
+      setView({phase:"pending",image:reply.image,attemptId:reply.attempt_id});
+      const tick=async()=>{
+        run.timer=undefined;
+        if(active.current!==run||!run.attemptId)return;
+        try{
+          const next:XuexitongQrReply=await xuexitongQrPoll(run.attemptId);
+          if(active.current!==run)return;
+          if(next.state==="pending"){
+            setView(previous=>({...previous,phase:"pending",image:next.image||previous.image}));
+            run.timer=window.setTimeout(()=>void tick(),EMBEDDED_QR_POLL_MS);
+          }else if(next.state==="confirmed"){
+            active.current=null;
+            setView({phase:"confirmed",image:"",attemptId:run.attemptId,account:next.account});
+            callback.current(next.account??null);
+          }else{
+            active.current=null;
+            setView({phase:"expired",image:"",attemptId:run.attemptId});
+          }
+        }catch(error){
+          if(active.current!==run)return;
+          stop();
+          setView({phase:"error",image:"",attemptId:"",message:friendlyBridgeError(error)});
+        }
+      };
+      run.timer=window.setTimeout(()=>void tick(),EMBEDDED_QR_POLL_MS);
+    }catch(error){
+      if(active.current!==run)return;
+      stop();
+      setView({phase:"error",image:"",attemptId:"",message:friendlyBridgeError(error)});
+    }
+  },[enabled,stop]);
+  return {view,start,stop};
+}
+
+export function XuexitongOfficialLoginControls({desktop,login,onAccountConfirmed}:{
   desktop:boolean;login:ReturnType<typeof useXuexitongOfficialLogin>;
+  onAccountConfirmed?:(account:XuexitongSessionAccount|null)=>void;
 }){
+  const [method,setMethod]=useState<"qr"|"password">("qr");
+  const [phone,setPhone]=useState("");
+  const [password,setPassword]=useState("");
+  const [showPassword,setShowPassword]=useState(false);
+  const [remember,setRemember]=useState(false);
+  const [passwordBusy,setPasswordBusy]=useState(false);
+  const [passwordMessage,setPasswordMessage]=useState("");
+  const accountChanged=useCallback((account:XuexitongSessionAccount|null)=>{
+    if(account)setPasswordMessage("已登录 "+(account.display_name||"学习通账号"));
+    onAccountConfirmed?.(account);
+  },[onAccountConfirmed]);
   const {view,start,cancel}=login;
-  const waiting=view.phase==="pending"||view.phase==="opening";
-  const message=!desktop?"请在prismxxt 桌面版登录。"
-    :view.phase==="opening"?"正在打开学习通官方登录窗口…"
-    :view.phase==="pending"?"请在官方窗口内完成登录，成功后会自动返回prismxxt。"
-    :view.phase==="confirmed"?"学习通登录成功。"
-    :view.phase==="closed"?"本次登录已结束。可以重新打开官方登录窗口。"
-    :view.phase==="error"?view.message
-    :"在prismxxt 内打开学习通官方页面，使用扫码或手机号登录。";
-  return <div className="sf-official-login">
-    <p className="sf-login-feedback" role="status">{message}</p>
-    <div className="actions">
-      <button type="button" disabled={!desktop||waiting} onClick={()=>void start()}>打开官方登录</button>
-      {waiting&&<button type="button" className="secondary" onClick={cancel}>取消登录</button>}
+  const [qrFallbackMessage,setQrFallbackMessage]=useState("");
+  const fallbackStarted=useRef(false);
+  const openNativeFallback=useCallback(()=>{
+    if(!desktop||fallbackStarted.current)return;
+    fallbackStarted.current=true;
+    setQrFallbackMessage("内嵌二维码暂时不可用，已打开学习通官方登录窗口。请在该窗口扫码确认。");
+    void start();
+  },[desktop,start]);
+  const qr=useEmbeddedQrLogin(desktop&&method==="qr",accountChanged);
+  useEffect(()=>{
+    if(qr.view.phase==="error")openNativeFallback();
+  },[openNativeFallback,qr.view.phase]);
+  const submitPassword=async()=>{
+    if(!desktop||passwordBusy||!phone.trim()||!password)return;
+    setPasswordBusy(true);setPasswordMessage("");
+    try{
+      const account=await xuexitongSessionLogin(phone.trim(),password,remember);
+      accountChanged(account);
+    }catch(error){setPasswordMessage(friendlyBridgeError(error));}
+    finally{setPasswordBusy(false);setPassword("");}
+  };
+  const qrBusy=qr.view.phase==="starting"||qr.view.phase==="pending";
+  const nativeBusy=view.phase==="pending"||view.phase==="opening";
+  return <div className="sf-official-login sf-embedded-login">
+    <div className="sf-login-intro">
+      <div><strong>学习通账号登录</strong><span>登录、二维码和账号状态都在当前窗口完成</span></div>
+      <span className="sf-login-safe"><KeyRound size={13}/>密码只在本机处理</span>
     </div>
+    <div className="sf-login-methods" role="tablist" aria-label="学习通登录方式">
+      <button type="button" role="tab" aria-selected={method==="qr"} className={method==="qr"?"active":""}
+        onClick={()=>{cancel();setMethod("qr");}}>扫码登录</button>
+      <button type="button" role="tab" aria-selected={method==="password"} className={method==="password"?"active":""}
+        onClick={()=>{qr.stop();setMethod("password");}}>账号密码</button>
+    </div>
+    {method==="qr"?<div className="sf-embedded-qr" aria-label="学习通二维码登录">
+      <div className="sf-embedded-qr-image">
+        {qr.view.image?<img src={qrImageSource(qr.view.image)} alt="学习通扫码登录二维码"/>:
+          <div className="sf-embedded-qr-placeholder"><QrCode size={34}/><span>{qr.view.phase==="starting"?"正在生成二维码…":qr.view.phase==="expired"?"二维码已失效，请刷新":qr.view.phase==="confirmed"?"登录已确认":"点击下方按钮生成二维码"}</span></div>}
+      </div>
+      <p className="sf-login-feedback" role="status">
+        {!desktop?"请在 prismxxt Windows 桌面版登录。":(qrFallbackMessage||
+          (qr.view.phase==="pending"?"请使用学习通 APP 扫码，扫码后会自动确认。":
+           qr.view.phase==="confirmed"?"学习通登录成功。":
+           qr.view.phase==="error"?qr.view.message:"在当前窗口使用扫码或手机号登录，二维码失效后可重新生成。"))}
+      </p>
+      <div className="actions">
+        <button type="button" disabled={!desktop||qrBusy} onClick={()=>void qr.start()}><QrCode size={14}/>{qr.view.phase==="expired"?"刷新二维码":"显示二维码"}</button>
+        {qr.view.phase==="error"&&<button type="button" className="secondary" disabled={!desktop||nativeBusy} onClick={openNativeFallback}>打开官方登录窗口</button>}
+        {qrBusy&&<button type="button" className="secondary" onClick={qr.stop}>取消扫码</button>}
+      </div>
+    </div>:<form className="sf-embedded-password" onSubmit={event=>{event.preventDefault();void submitPassword();}}>
+      <label className="sf-login-field"><span>账号名 / 手机号</span><input type="text" autoComplete="username" value={phone}
+        onChange={event=>setPhone(event.target.value)} placeholder="输入学习通手机号或超星号" disabled={!desktop||passwordBusy}/></label>
+      <label className="sf-login-field"><span>学习通密码</span><span className="sf-password-input"><input type={showPassword?"text":"password"} autoComplete="current-password"
+        value={password} onChange={event=>setPassword(event.target.value)} placeholder="密码不会写入日志" disabled={!desktop||passwordBusy}/>
+        <button type="button" className="sf-password-toggle" aria-label={showPassword?"隐藏密码":"显示密码"} onClick={()=>setShowPassword(value=>!value)}>{showPassword?<EyeOff size={15}/>:<Eye size={15}/>}</button></span></label>
+      <label className="sf-remember-line"><input type="checkbox" checked={remember} onChange={event=>setRemember(event.target.checked)} disabled={!desktop||passwordBusy}/><span>使用 Windows 安全存储记住账号</span></label>
+      <p className="sf-login-feedback" role="status">{passwordMessage||"账号密码只在本机内存中处理，登录后会清空密码输入。"}</p>
+      <div className="actions"><button type="submit" disabled={!desktop||passwordBusy||!phone.trim()||!password}>{passwordBusy?"正在登录…":"登录学习通"}</button></div>
+    </form>}
+    <details className="sf-login-native-fallback"><summary>官方网页备用登录</summary>
+      <p className="sf-login-feedback" role="status">{!desktop?"请在 prismxxt Windows 桌面版登录。":view.phase==="opening"?"正在打开官方登录窗口…":view.phase==="pending"?(view.hint||"请在官方窗口内完成登录。"):view.phase==="confirmed"?"学习通登录成功。":view.phase==="closed"?"本次登录已结束。可以重新打开官方登录窗口。":view.phase==="error"?view.message:"需要时可打开学习通官方页面完成登录。"}</p>
+      <div className="actions"><button type="button" className="secondary" disabled={!desktop||nativeBusy} onClick={()=>void start()}>打开官方登录</button>{nativeBusy&&<button type="button" className="secondary" onClick={cancel}>取消登录</button>}</div>
+    </details>
   </div>;
 }
 
@@ -235,7 +366,7 @@ export function XuexitongLoginPanel({desktop,onConnected}:{desktop:boolean;onCon
         className={"sf-login-tab"+(mode==="cookie"?" active":"")} disabled={busy}
         onClick={()=>switchMode("cookie")}>导入 Cookie</button>
     </div>
-    {mode==="official"?<XuexitongOfficialLoginControls desktop={desktop} login={login}/>
+    {mode==="official"?<XuexitongOfficialLoginControls desktop={desktop} login={login} onAccountConfirmed={accountChanged}/>
       :<XuexitongCookieImport desktop={desktop} onConnected={()=>accountChanged(null)} onBusyChange={setBusy}/>}
   </div>;
 }

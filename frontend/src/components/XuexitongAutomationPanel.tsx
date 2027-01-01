@@ -17,7 +17,7 @@ import {
 import "./XuexitongAutomationPanel.css";
 
 const COURSE_ENTRY_URL = "https://mooc1.chaoxing.com/visit/interaction";
-const POLL_INTERVAL_MS = 1200;
+const POLL_INTERVAL_MS = 2500;
 const LOG_LIMIT = 200;
 
 const stateLabels: Record<string, string> = {
@@ -168,8 +168,8 @@ const [taskMode,setTaskMode]=useState<XuexitongTaskMode>("all");
     void loadBrowser(); void loadStatus(); void loadLogs();
   },[loadBrowser,loadStatus,loadLogs]);
 
-  // 只在自动化真正推进时高频刷新，其余状态依赖手动刷新按钮。
-  const polling=desktop&&(status?.state==="running"||status?.state==="stopping");
+  // 运行中保持高频刷新，空闲时也定期读取，避免完成状态停留在旧画面。
+  const polling=desktop;
   useEffect(()=>{
     if(!polling) return;
     const timer=window.setInterval(()=>{ void loadStatus(); void loadLogs(); },POLL_INTERVAL_MS);
@@ -245,6 +245,7 @@ const [taskMode,setTaskMode]=useState<XuexitongTaskMode>("all");
       }
       const result=await xuexitongAutomationStart({
         course_id:course.course_id,
+        course_title:course.title,
         options:{auto_video:false,auto_document:autoDocument,
           quiz_mode:quizMode,task_mode:taskMode,
           concurrency:quizLocked?1:browserConcurrency,
@@ -504,6 +505,14 @@ const [taskMode,setTaskMode]=useState<XuexitongTaskMode>("all");
         <span><b>{status?.stats.tasks_done??0}</b>任务完成</span>
         <span><b>{status?.stats.quizzes_done??0}</b>测验/练习</span>
         <span><b>{status?.stats.skipped??0}</b>跳过</span>
+      </div>
+      <div className={`sf-xxt-cleanup-status sf-xxt-cleanup-status--${status?.cleanup?.state||"none"}`} role="status">
+        <strong>课程文件自动清理</strong>
+        <span>{status?.cleanup?.state==="recycled"
+          ?`已移入回收站 · ${status.cleanup.files??0} 个文件`
+          :status?.cleanup?.state==="failed"?`清理失败：${status.cleanup.reason||"未知原因"}`
+          :status?.cleanup?.state==="skipped"?`已跳过：${status.cleanup.reason||"无法安全判定归属"}`
+          :status?.cleanup?.reason||"课程完成并经平台确认后自动处理"}</span>
       </div>
       {status?.run_id&&<p className="sf-muted sf-xxt-auto-path">
         运行号 {status.run_id} · 开始 {formatTime(status.started_at)}

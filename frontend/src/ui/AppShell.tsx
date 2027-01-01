@@ -4,10 +4,11 @@ import {useEffect,useRef,useState,type KeyboardEvent,type ReactNode} from "react
 import {
   Activity,BookOpen,History,
   LayoutDashboard,Layers3,Moon,Minus,Maximize2,X,
-  Check,ChevronDown,RefreshCw,Settings,Sparkles,Sun
+  Check,ChevronDown,RefreshCw,Settings,Sparkles,Sun,ShieldCheck,Monitor
 } from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {getCurrentWindow} from "@tauri-apps/api/window";
+import {invoke} from "@tauri-apps/api/core";
 import type {XuexitongSessionAccount} from "../bridge";
 import {AccountEntry} from "../components/AccountEntry";
 import {NoticeBanner} from "./NoticeBanner";
@@ -17,6 +18,7 @@ import {installGlassLighting} from "./glassLighting";
 import "./foundation.css";
 import "./liquidGlass.css";
 import "./wallpaper.css";
+import "./workspaceRefresh.css";
 import "./accent.css";
 
 export type Page="home"|"platform-xuexitong"|"records"|"logs";
@@ -124,6 +126,27 @@ export function AppShell({
     if(skin!=="liquid-glass")return;
     return installGlassLighting();
   },[skin]);
+  useEffect(()=>{
+    const root=document.documentElement;
+    let frame=0;
+    let x=0;
+    let y=0;
+    const move=(event:PointerEvent)=>{
+      x=event.clientX;
+      y=event.clientY;
+      if(frame)return;
+      frame=window.requestAnimationFrame(()=>{
+        root.style.setProperty("--sf-pointer-x",`${x}px`);
+        root.style.setProperty("--sf-pointer-y",`${y}px`);
+        frame=0;
+      });
+    };
+    window.addEventListener("pointermove",move,{passive:true});
+    return()=>{
+      window.removeEventListener("pointermove",move);
+      if(frame)window.cancelAnimationFrame(frame);
+    };
+  },[]);
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>
     <button key={item.id} type="button" title={item.label} aria-label={item.label}
       aria-current={page===item.id?"page":undefined}
@@ -137,7 +160,7 @@ export function AppShell({
     {items.map(renderItem)}
   </nav>;
 
-  return <div className={["app","sf-shell",dark?"dark":"",compact?"sf-compact":""].filter(Boolean).join(" ")} data-skin={skin}>
+  return <div className={["app","sf-shell",dark?"dark":"",compact?"sf-compact":""].filter(Boolean).join(" ")} data-skin={skin} data-runtime="windows-desktop">
     <div className="sf-window-titlebar" data-tauri-drag-region aria-label="窗口标题栏">
       <div className="sf-window-titlebar-brand" data-tauri-drag-region>
         <Layers3 size={15} aria-hidden="true"/>
@@ -159,8 +182,8 @@ export function AppShell({
           title="最大化或还原" aria-label="最大化或还原窗口"
           onClick={()=>{if(desktop)void getCurrentWindow().toggleMaximize();}}><Maximize2 size={14}/></button>
         <button className="sf-window-control sf-window-close" type="button" disabled={!desktop}
-          title="收起到系统托盘（后台继续运行；从托盘选择完全退出）" aria-label="关闭窗口（收起到系统托盘）"
-          onClick={()=>{if(desktop)void getCurrentWindow().close();}}><X size={17}/></button>
+          title="关闭软件并退出后台服务" aria-label="关闭软件"
+          onClick={()=>{if(desktop)void invoke("studyflow_exit");}}><X size={17}/></button>
       </div>
     </div>
     <header className="sf-header sf-workspace-header">
@@ -195,8 +218,15 @@ export function AppShell({
           <CoursePicker options={courseOptions} value={selectedCourseId}
             disabled={!courseOptions.length} onSelect={onCourseSelect}/>
         </div>:<div className="sf-workspace-empty-progress">
-          <div><small>当前页面</small><strong>{titles[page]}</strong></div>
+          <div><strong>{titles[page]}</strong></div>
         </div>}
+      </div>
+      <div className="sf-workspace-status-strip" aria-label="工作状态">
+        <span className={currentPlatformStatus==="connected"?"is-ok":"is-pending"}>
+          <ShieldCheck size={13} aria-hidden="true"/>{currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="connecting"?"连接中":currentPlatformStatus==="error"?"连接异常":"待连接"}
+        </span>
+        <span><BookOpen size={13} aria-hidden="true"/>{currentCourseTitle?"已选课":"未选课"}</span>
+        <span><Monitor size={13} aria-hidden="true"/>Windows</span>
       </div>
       <div className="sf-header-actions">
         <button className="theme-button" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}

@@ -144,7 +144,7 @@ try {
     $env:PATH = $oldPath
     if ($null -eq $oldYktHome) { Remove-Item Env:YKT_HOME -ErrorAction SilentlyContinue }
     else { $env:YKT_HOME = $oldYktHome }
-    $executable = Join-Path $root 'prismxxt.exe'
+    $executable = Join-Path $root 'studyflow.exe'
     # The default window close hides prismxxt to its tray, by design.
     # For package smoke checks, explicitly opt into the same graceful
     # shutdown path as the tray's "Quit" action. Never force-kill the EXE.
@@ -179,7 +179,7 @@ try {
         # Only diagnostic enumeration: do not kill other processes to hide a
         # desktop lifecycle regression from the release gate.
         Get-CimInstance Win32_Process |
-            Where-Object { $_.Name -in @('prismxxt.exe','studyflow-bridge.exe') } |
+            Where-Object { $_.Name -in @('studyflow.exe','studyflow-bridge.exe') } |
             Select-Object ProcessId,ParentProcessId,Name |
             Format-Table -Wrap | Out-String | Write-Host
         throw "prismxxt did not exit gracefully after 30 seconds (closeRequested=$closeRequested)"

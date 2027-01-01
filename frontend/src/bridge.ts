@@ -1,6 +1,18 @@
 import {invoke} from "@tauri-apps/api/core";
 import type {Platform, PlatformState, Course} from "./types";
 
+function cleanDisplayText(value: unknown): string {
+  return String(value ?? "")
+    .replace(/<[^>]{1,512}>/g, "")
+    .replace(/^(?:(?:\/?(?:font|span|strong|em|b|i|div|p)\b[^>]{0,512}>)+\s*)+/i, "")
+    .replace(/^(?:font\s+color\s*=\s*["']?[A-Za-z0-9_-]+["']?\s*[>:]\s*)+/i, "")
+    .replace(/\s+/g, " ").trim();
+}
+
+function cleanCourseTitle(value: unknown): string {
+  return cleanDisplayText(value).replace(/^(?:course(?:[_\s-]*name)?|课程(?:名称|名))\s*[:：=]\s*/i, "").trim();
+}
+
 export type BridgeRequest =
   | {id: string; version: 1; operation: "updates.latest" | "updates.sources"}
   | {id: string; version: 1; operation: "updates.settings.get"}
@@ -17,7 +29,7 @@ export type BridgeRequest =
   | {id: string; version: 1; operation: "questionbank.query"; provider_id:string; question:QuestionBankQuestion; token_id?:string}
   | {id: string; version: 1; operation: "ping"}
   | {id: string; version: 1; operation: "platform.status"}
-  | {id: string; version: 1; operation: "courses.list"; platform: Platform}
+  | {id: string; version: 1; operation: "courses.list"; platform: Platform; refresh?: boolean}
   | {id: string; version: 1; operation: "xuexitong.session.configure"; cookie: string}
   | {id: string; version: 1; operation: "xuexitong.session.clear"}
   | {id:string;version:1;operation:"xuexitong.session.login";phone:string;password:string;
@@ -30,6 +42,7 @@ export type BridgeRequest =
   | {id: string; version: 1; operation: "xuexitong.settings.get"}
   | {id: string; version: 1; operation: "xuexitong.settings.save"; settings: XuexitongSettings}
   | {id: string; version: 1; operation: "xuexitong.cache.get" | "xuexitong.cache.clear"}
+  | {id: string; version: 1; operation: "xuexitong.cleanup.status"; course_id:string}
   | {id: string; version: 1; operation: "xuexitong.chapter.tasks"; course_id: string; chapter_id: string}
   | {id: string; version: 1; operation: "xuexitong.course.pending"; course_id: string}
   | {id: string; version: 1; operation: "xuexitong.chapters.list"; course_id: string}
@@ -65,6 +78,7 @@ export type BridgeRequest =
 export type XuexitongSettings = {playback_speed:number;concurrency:number;skip_completed:boolean;verify_after_run:boolean};
 export type XuexitongCacheStatus={path:string;exists:boolean;symlink:boolean;files:number;bytes:number;markdown:number;images:number};
 export type XuexitongCacheClearResult={path:string;removed_files:number;removed_bytes:number;failed:number};
+export type XuexitongCleanupStatus={course_id:string;state:"none"|"recycled"|"skipped"|"failed"|"unknown";files?:number;bytes?:number;reason?:string;recycle_path?:string;at?:string;idempotent?:boolean};
 export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
@@ -110,6 +124,17 @@ function nextId(): string {
 export function isDesktop(): boolean {
   return typeof window !== "undefined" &&
     Boolean((window as Window & {__TAURI_INTERNALS__?: unknown}).__TAURI_INTERNALS__);
+}
+
+/** This build is intentionally a Windows desktop application. */
+export function isWindowsDesktop(): boolean {
+  if (!isDesktop()) return false;
+  if (typeof navigator === "undefined") return true;
+  const userAgentData = (navigator as Navigator & {
+    userAgentData?: {platform?: string};
+  }).userAgentData;
+  return /Windows NT/i.test(navigator.userAgent) ||
+    userAgentData?.platform?.toLowerCase() === "windows";
 }
 
 function classifyTauriInvokeError(value: unknown): string {
@@ -172,6 +197,7 @@ async function checkedRequest<T>(transport: PrismxxtTransport, message: BridgeRe
                              "XUEXITONG_LOGIN_FORM_UNAVAILABLE", "XUEXITONG_LOGIN_INPUT_REJECTED",
                              "XUEXITONG_LOGIN_BUSY", "XUEXITONG_LOGIN_NO_SESSION", "XUEXITONG_LOGIN_CAPTCHA_REQUIRED",
                              "XUEXITONG_LOGIN_FAILED", "INVALID_XUEXITONG_LOGIN",
+                             "XUEXITONG_QR_UNAVAILABLE",
                              "XUEXITONG_BROWSER_TIMEOUT", "XUEXITONG_BROWSER_CALL_FAILED",
                              "XUEXITONG_QUIZ_PAGE_UNAVAILABLE", "XUEXITONG_QUIZ_UNAVAILABLE",
                              "XUEXITONG_AI_DISABLED", "XUEXITONG_AI_INVALID", "XUEXITONG_AI_UNAVAILABLE",
@@ -220,8 +246,8 @@ export async function fetchStatuses(): Promise<PlatformState[]> {
   return fetchPlatformStatuses(transport);
 }
 
-export async function fetchCourses(transport: PrismxxtTransport, platform: Platform): Promise<Course[]> {
-  const data = await checkedRequest<unknown>(transport, {id: nextId(), version: 1, operation: "courses.list", platform});
+export async function fetchCourses(transport: PrismxxtTransport, platform: Platform, refresh = false): Promise<Course[]> {
+  const data = await checkedRequest<unknown>(transport, {id: nextId(), version: 1, operation: "courses.list", platform, ...(refresh ? {refresh: true} : {})});
   if (!Array.isArray(data)) throw new Error("INVALID_IPC_RESPONSE");
   const result: Course[] = [];
   const seen = new Set<string>();
@@ -239,7 +265,7 @@ export async function fetchCourses(transport: PrismxxtTransport, platform: Platf
     result.push({
       platform,
       course_id: id,
-      title: row.title.slice(0, 250),
+      title: cleanCourseTitle(row.title).slice(0, 250),
       progress_percent: progress,
       course_type: row.course_type === "ai" || row.course_type === "shared" ? row.course_type : null,
       stale: row.stale === true,
@@ -253,10 +279,10 @@ export async function fetchCourses(transport: PrismxxtTransport, platform: Platf
   return result;
 }
 
-export async function fetchCoursesFromDesktop(platform: Platform): Promise<Course[]> {
+export async function fetchCoursesFromDesktop(platform: Platform, refresh = false): Promise<Course[]> {
   const transport = getPrismxxtTransport();
   if (!transport) throw new Error("BRIDGE_NOT_READY");
-  return fetchCourses(transport, platform);
+  return fetchCourses(transport, platform, refresh);
 }
 
 /** Only allow fixed update error codes; never show raw network/IPC errors. */
@@ -295,6 +321,7 @@ export function friendlyBridgeError(value: unknown): string {
     case "BRIDGE_COMMAND_REJECTED": return "桌面端拒绝了此操作（IPC 白名单或参数不匹配），并非 Python sidecar 缺失；请更新prismxxt。";
     case "BROWSER_NOT_INSTALLED": return "未找到可用于登录的 Edge 或 Chrome，请安装后重试。";
     case "BROWSER_LAUNCH_FAILED": return "无法启动后台登录，请重试或改用导入 Cookie。";
+    case "XUEXITONG_QR_UNAVAILABLE": return "二维码生成失败，正在准备学习通官方登录窗口。";
     case "XUEXITONG_LOGIN_BUSY": return "已有一次登录正在进行，请等它结束后再试。";
     case "XUEXITONG_LOGIN_CAPTCHA_REQUIRED": return "学习通要求额外验证，请改用学习通 App 扫码登录。";
     case "XUEXITONG_LOGIN_REJECTED": return "学习通拒绝了这次登录，请核对手机号和密码。";
@@ -533,7 +560,7 @@ export type XuexitongQrStartReply = {state:"pending";image:string;attempt_id:str
 
 export type XuexitongOfficialLoginOpenReply = {attempt_id:string};
 export type XuexitongOfficialLoginPollReply = {
-  state:"pending"|"confirmed"|"closed";account?:XuexitongSessionAccount;
+  state:"pending"|"confirmed"|"closed";stage?:"waiting"|"scanned";account?:XuexitongSessionAccount;
 };
 
 /** The official page is opened by Tauri in its own child WebView, not the Python bridge. */
@@ -597,6 +624,7 @@ export type XuexitongAutomationStatus = {
   concurrency?:number;
   current_url:string|null;started_at:string|null;finished_at:string|null;message:string;
   stats:XuexitongAutomationStats;
+  cleanup?:XuexitongCleanupStatus;
   task_mode?:XuexitongTaskMode|"";error?:string;
 };
 
@@ -637,11 +665,15 @@ export type XuexitongAiSettingsInput = {
 };
 
 export type XuexitongAutomationStartInput = {
-  course_id?:string;chapter_id?:string;options?:XuexitongAutomationOptions;
+  course_id?:string;course_title?:string;chapter_id?:string;options?:XuexitongAutomationOptions;
 };
 
 export function xuexitongSessionAccount():Promise<XuexitongSessionAccount>{
   return request<XuexitongSessionAccount>({operation:"xuexitong.session.account"});
+}
+
+export function xuexitongSessionLogin(phone:string,password:string,remember=false):Promise<XuexitongSessionAccount>{
+  return request<XuexitongSessionAccount>({operation:"xuexitong.session.login",phone,password,remember});
 }
 
 export function xuexitongSessionProfile(refresh = false):Promise<XuexitongSessionAccount>{
@@ -730,5 +762,8 @@ export function xuexitongCacheStatus():Promise<XuexitongCacheStatus>{
 
 export function xuexitongCacheClear():Promise<XuexitongCacheClearResult>{
   return request<XuexitongCacheClearResult>({operation:"xuexitong.cache.clear"});
+}
+export function xuexitongCleanupStatus(course_id:string):Promise<XuexitongCleanupStatus>{
+  return request<XuexitongCleanupStatus>({operation:"xuexitong.cleanup.status",course_id});
 }
 

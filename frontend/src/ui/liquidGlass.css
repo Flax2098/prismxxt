@@ -23,31 +23,31 @@
 }
 
 html[data-sf-skin="liquid-glass"]{
-  --sf-glass-blur:24px;
-  --sf-glass-saturate:1.32;
-  --sf-glass-fill:rgba(30,34,42,.56);
-  --sf-glass-fill-strong:rgba(18,21,27,.74);
-  --sf-glass-line:rgba(255,255,255,.12);
-  --sf-glass-line-strong:rgba(255,255,255,.24);
+  --sf-glass-blur:16px;
+  --sf-glass-saturate:1.12;
+  --sf-glass-fill:rgba(23,29,37,.78);
+  --sf-glass-fill-strong:rgba(13,18,25,.88);
+  --sf-glass-line:rgba(255,255,255,.09);
+  --sf-glass-line-strong:rgba(255,255,255,.16);
   --sf-glass-shadow:0 20px 52px rgba(0,0,0,.46),0 2px 8px rgba(0,0,0,.22);
-  --sf-glass-rim-top:rgba(255,255,255,.34);
-  --sf-glass-rim-cool:rgba(158,196,255,.08);
-  --sf-glass-rim-warm:rgba(255,196,224,.025);
+  --sf-glass-rim-top:rgba(255,255,255,.16);
+  --sf-glass-rim-cool:rgba(158,196,255,.045);
+  --sf-glass-rim-warm:rgba(255,196,224,.015);
   --sf-glass-rim-bottom:rgba(0,0,0,.32);
   --sf-glass-bevel:
     inset 0 1px 0 var(--sf-glass-rim-top),
-    inset 0 2px 1px -1px rgba(255,255,255,.10),
+    inset 0 2px 1px -1px rgba(255,255,255,.045),
     inset 1px 0 0 var(--sf-glass-rim-cool),
     inset -1px 0 0 var(--sf-glass-rim-warm),
     inset 0 -1px 0 var(--sf-glass-rim-bottom),
     inset 0 -12px 20px -18px rgba(255,255,255,.07);
   --sf-glass-inner:var(--sf-glass-bevel);
-  --sf-glass-crown:radial-gradient(120% 64% at 50% -16%,rgba(255,255,255,.07),transparent 58%);
-  --sf-field-top:rgba(255,255,255,.22);
+  --sf-glass-crown:radial-gradient(120% 64% at 50% -16%,rgba(255,255,255,.035),transparent 58%);
+  --sf-field-top:rgba(255,255,255,.12);
   --sf-field-bottom:rgba(0,0,0,.18);
   --sf-field-glass:
-    linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.015) 44%,rgba(0,0,0,.05)),
-    linear-gradient(120deg,rgba(150,190,255,.025),transparent 36%,transparent 70%,rgba(255,255,255,.015));
+    linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008) 44%,rgba(0,0,0,.06)),
+    linear-gradient(120deg,rgba(150,190,255,.012),transparent 36%,transparent 70%,rgba(255,255,255,.008));
   --sf-field-bevel:
     inset 0 1px 0 var(--sf-field-top),
     inset 1px 0 0 rgba(158,196,255,.05),
@@ -55,14 +55,14 @@ html[data-sf-skin="liquid-glass"]{
     inset 0 -1px 0 var(--sf-field-bottom),
     0 1px 2px rgba(0,0,0,.14);
   --sf-jelly-a:rgba(var(--sf-accent-rgb),.20);
-  --sf-jelly-b:rgba(255,255,255,.10);
-  --sf-jelly-c:rgba(150,190,255,.10);
+  --sf-jelly-b:rgba(255,255,255,.045);
+  --sf-jelly-c:rgba(150,190,255,.05);
   --sf-glass-sheen:
-    linear-gradient(132deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.02) 20%,transparent 40%,transparent 74%,rgba(255,255,255,.012) 100%),
-    radial-gradient(120% 90% at 15% -8%,rgba(255,255,255,.06),transparent 44%);
+    linear-gradient(132deg,rgba(255,255,255,.035) 0%,rgba(255,255,255,.01) 20%,transparent 40%,transparent 74%,rgba(255,255,255,.006) 100%),
+    radial-gradient(120% 90% at 15% -8%,rgba(255,255,255,.025),transparent 44%);
   --sf-glass-sheen-soft:
-    linear-gradient(138deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 24%,transparent 48%,transparent 78%,rgba(255,255,255,.012)),
-    radial-gradient(110% 80% at 20% -6%,rgba(255,255,255,.05),transparent 48%);
+    linear-gradient(138deg,rgba(255,255,255,.025),rgba(255,255,255,.008) 24%,transparent 48%,transparent 78%,rgba(255,255,255,.006)),
+    radial-gradient(110% 80% at 20% -6%,rgba(255,255,255,.02),transparent 48%);
   --sf-card-a:rgba(44,49,58,.32);
   --sf-card-b:rgba(15,18,23,.60);
   --sf-input:rgba(255,255,255,.055);
@@ -745,21 +745,21 @@ html[data-sf-skin="liquid-glass"] .sf-shell:not(.dark) .sf-notice-banner{
 
 /* Narrow windows keep the same skin without squeezing the rail. */
 @media(max-width:900px){
-  html[data-sf-skin="liquid-glass"] .app.sf-shell{grid-template-columns:172px minmax(0,1fr);gap:10px;padding:10px}
-  html[data-sf-skin="liquid-glass"] .sf-shell .sf-workspace-header{grid-template-columns:172px minmax(0,1fr) auto;gap:11px;padding:11px 13px;border-radius:20px}
+  html[data-sf-skin="liquid-glass"] .app.sf-shell{grid-template-columns:132px minmax(0,1fr);gap:7px;padding:7px}
+  html[data-sf-skin="liquid-glass"] .sf-shell .sf-workspace-header{grid-template-columns:minmax(80px,1fr) minmax(86px,1.1fr) minmax(180px,1.75fr) max-content;gap:5px;padding:2px 6px;border-radius:14px}
   html[data-sf-skin="liquid-glass"] .sf-shell .sf-floating-nav{border-radius:22px}
   html[data-sf-skin="liquid-glass"] .sf-shell .main{border-radius:22px}
 }
 @media(max-width:720px){
-  html[data-sf-skin="liquid-glass"] .app.sf-shell{grid-template-columns:150px minmax(0,1fr);gap:8px;padding:8px}
-  html[data-sf-skin="liquid-glass"] .sf-shell .sf-workspace-header{grid-template-columns:150px minmax(0,1fr) auto;border-radius:18px}
+  html[data-sf-skin="liquid-glass"] .app.sf-shell{grid-template-columns:132px minmax(0,1fr);gap:7px;padding:7px}
+  html[data-sf-skin="liquid-glass"] .sf-shell .sf-workspace-header{grid-template-columns:minmax(80px,1fr) minmax(86px,1.1fr) minmax(180px,1.75fr) max-content;border-radius:14px}
   html[data-sf-skin="liquid-glass"] .sf-shell .sf-floating-nav .nav{min-height:38px}
   html[data-sf-skin="liquid-glass"] .sf-shell .sf-floating-nav{border-radius:20px}
   html[data-sf-skin="liquid-glass"] .sf-shell .main{border-radius:20px}
 }
 @media(max-width:500px){
-  html[data-sf-skin="liquid-glass"] .app.sf-shell{grid-template-columns:128px minmax(0,1fr);gap:6px;padding:6px}
-  html[data-sf-skin="liquid-glass"] .sf-shell .sf-workspace-header{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);border-radius:16px;gap:8px}
+  html[data-sf-skin="liquid-glass"] .app.sf-shell{grid-template-columns:124px minmax(0,1fr);gap:6px;padding:6px}
+  html[data-sf-skin="liquid-glass"] .sf-shell .sf-workspace-header{grid-template-columns:minmax(74px,1fr) minmax(78px,1fr) minmax(180px,1.75fr) max-content;border-radius:14px;gap:4px;padding:2px 5px}
   html[data-sf-skin="liquid-glass"] .sf-shell .sf-floating-nav{border-radius:18px}
   html[data-sf-skin="liquid-glass"] .sf-shell .main{border-radius:18px}
 }

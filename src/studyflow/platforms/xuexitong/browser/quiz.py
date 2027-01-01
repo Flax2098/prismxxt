@@ -1595,7 +1595,8 @@ def _write_paper(questions: Sequence[Any], course: str, chapter: str,
                  mode: str, chosen: dict[int, str],
                  shots: Mapping[int, bytes] | None = None,
                  headers: Mapping[str, str] | None = None,
-                 transcripts: Mapping[int, str] | None = None) -> str:
+                 transcripts: Mapping[int, str] | None = None,
+                 course_id: str = "") -> str:
     """Persist the scanned paper beside the installed program; return its path."""
     try:
         from studyflow.core import paths as _paths
@@ -1604,7 +1605,7 @@ def _write_paper(questions: Sequence[Any], course: str, chapter: str,
         return ""
     try:
         written = _paper.write_paper(
-            base_dir=base, questions=questions, course=course, chapter=chapter,
+            base_dir=base, questions=questions, course=course, course_id=course_id, chapter=chapter,
             mode=mode, answers=chosen, shots=shots, headers=headers,
             transcripts=transcripts)
     except Exception:
@@ -1641,7 +1642,7 @@ def _transcribe_shots(client: Any, questions: Sequence[Question],
 
 def answer_chapter_quiz(page: Any, control: Any, client: AIClient, *,
                         mode: str = MODE_ASSIST, course: str = "",
-                        chapter: str = "") -> dict[str, Any]:
+                        chapter: str = "", course_id: str = "") -> dict[str, Any]:
     """Answer the 章节测验/作业 tab that is currently open.
 
     mode="assist" fills the answers and leaves the submit button to the user;
@@ -1722,7 +1723,7 @@ def answer_chapter_quiz(page: Any, control: Any, client: AIClient, *,
     headers = _image_headers(page, image_urls, referer=referer)
     transcripts = _transcribe_shots(client, usable, shots)
     written = _write_paper(usable, course, chapter, mode, chosen, shots, headers,
-                           transcripts)
+                           transcripts, course_id)
     applied = _apply(page, control, doc_path, payload)
     answered = min(applied, len(payload))
     if answered == 0:

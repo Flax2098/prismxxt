@@ -1,20 +1,29 @@
-.sf-accent-picker{display:grid;gap:8px;min-width:0;max-width:430px}
-.sf-accent-swatches{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.sf-accent-picker{display:grid;gap:10px;min-width:0;max-width:680px}
+.sf-accent-heading{margin:0;color:var(--text);font-size:12px;font-weight:700;letter-spacing:.04em}
+.sf-accent-swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px;align-items:stretch}
 .sf-accent-swatch{
-  display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 6px;
-  border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.045);
-  color:var(--muted);font:inherit;font-size:10px;font-weight:650;cursor:pointer;
+  display:flex;align-items:center;gap:9px;min-height:52px;padding:8px 10px 8px 8px;
+  border:1px solid var(--line);border-radius:12px;background:var(--panel-raised);
+  color:var(--muted);font:inherit;font-size:10px;font-weight:650;text-align:left;cursor:pointer;
   transition:transform .34s cubic-bezier(.18,1.5,.32,1),border-color .18s ease,background .18s ease,color .18s ease;
 }
 .sf-accent-swatch:hover{transform:translateY(-1px);border-color:var(--accent);color:var(--text)}
 .sf-accent-swatch.active{border-color:var(--accent);background:var(--soft-accent);color:var(--text)}
 .sf-accent-swatch-dot{
-  width:18px;height:18px;border-radius:50%;flex:none;
+  width:34px;height:34px;border-radius:10px;flex:none;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.46),0 2px 7px rgba(0,0,0,.24);
 }
 .sf-accent-swatch.active .sf-accent-swatch-dot{
   box-shadow:0 0 0 2px var(--panel,var(--bg,#0b1119)),0 0 0 3px var(--accent);
 }
+.sf-accent-swatch span:last-child{display:grid;gap:2px;min-width:0}
+.sf-accent-swatch strong{color:var(--text);font-size:11px}
+.sf-accent-swatch small{color:var(--muted);font-size:9px;font-weight:500;white-space:nowrap}
+.sf-accent-custom-fallback{color:var(--muted);font-size:10px}
+.sf-accent-custom-fallback summary{cursor:pointer;color:var(--muted);font-weight:650}
+.sf-accent-custom-fallback[open]{display:grid;gap:7px}
+.sf-accent-custom-fallback label{display:flex;align-items:center;gap:8px}
+.sf-accent-custom-fallback input[type="color"]{width:30px;height:22px;padding:0;border:1px solid var(--line);background:transparent}
 .sf-accent-custom{
   position:relative;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 6px;
   border:1px dashed var(--line);border-radius:999px;color:var(--muted);

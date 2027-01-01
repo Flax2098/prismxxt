@@ -18,6 +18,8 @@ import json
 import re
 from typing import Any, Iterator
 
+from studyflow.core.text import clean_display_text
+
 _MARG_ASSIGNMENT = re.compile(r"\bmArg\s*=\s*")
 _VIDEO_KINDS = frozenset({"video", "audio"})
 # OCS exposes some Chaoxing cards through property.module rather than card.type.
@@ -189,7 +191,7 @@ def normalize_card_fields(card: dict[str, Any]) -> dict[str, Any]:
         "passed": card.get("isPassed") is True or prop.get("isPassed") is True,
         "object_id": object_id[:160],
         "job_id": job_id[:160],
-        "title": first(prop.get("name"), prop.get("title"), card.get("name"), kind)[:180],
+        "title": clean_display_text(first(prop.get("name"), prop.get("title"), card.get("name"), kind), 180),
         "other_info": first(card.get("otherInfo"), prop.get("otherInfo")).split("&")[0][:250],
         "play_time_ms": play_time_ms,
         "rt": rt,

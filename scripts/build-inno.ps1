@@ -3,7 +3,7 @@
 # that block unsigned setups from writing to %TEMP%.
 #
 # Prerequisite: run scripts/build-windows.ps1, or at least
-#   npm run tauri -- build        (produces src-tauri/target/release/prismxxt.exe)
+#   npm run tauri -- build        (produces src-tauri/target/release/studyflow.exe)
 #   scripts/build-sidecar.ps1     (produces packaging/sidecar/studyflow-bridge/)
 # This script stages the runtime resources the installer needs and then compiles
 # packaging/inno/studyflow.iss.
@@ -21,7 +21,7 @@ if (-not (Test-Path -LiteralPath $Compiler)) {
 }
 
 $release = Join-Path $root 'src-tauri\target\release'
-$exe = Join-Path $release 'prismxxt.exe'
+$exe = Join-Path $release 'studyflow.exe'
 if (-not (Test-Path -LiteralPath $exe)) {
     throw "Missing release build: $exe - run 'npm run tauri -- build' first"
 }
@@ -80,7 +80,7 @@ if (Test-Path -LiteralPath $legacySource) {
 }
 
 $required = @(
-    (Join-Path $release 'prismxxt.exe'),
+    (Join-Path $release 'studyflow.exe'),
     (Join-Path $release 'bin\studyflow-bridge\studyflow-bridge.exe'),
     (Join-Path $release 'legal'),
     (Join-Path $release 'legacy\zhidao')
@@ -118,6 +118,8 @@ $setup = Get-ChildItem (Join-Path $release 'bundle\inno') -Filter 'prismxxt-*-x6
 if ($null -eq $setup) {
     throw 'Compilation succeeded but no installer was produced'
 }
+& (Join-Path $PSScriptRoot 'update-desktop-shortcut.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Desktop shortcut refresh failed' }
 
 $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $setup.FullName).Hash.ToLowerInvariant()
 Write-Host ('Installer: ' + $setup.FullName)

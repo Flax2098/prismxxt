@@ -1,5 +1,5 @@
 [package]
-name = "prismxxt"
+name = "studyflow"
 version = "1.0.0-rc001"
 description = "prismxxt Windows desktop shell"
 authors = ["Elisoar"]
